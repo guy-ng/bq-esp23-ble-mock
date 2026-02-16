@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 3 - Write Operations & Command Handling
+**Current focus:** Phase 4 - Notifications & Subscriptions
 
 ## Current Position
 
-Phase: 3 of 8 (Write Operations & Command Handling)
-Plan: 2 of 2 in current phase
+Phase: 4 of 8 (Notifications & Subscriptions)
+Plan: 1 of 4 in current phase
 Status: Complete
-Last activity: 2026-02-16 -- Completed Plan 03-02: Write Operations - Command Handlers
+Last activity: 2026-02-17 -- Completed Plan 04-01: Notification Infrastructure
 
-Progress: [████░░░░░░] 38% (6/16 plans complete)
+Progress: [█████░░░░░] 44% (7/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 6
-- Average duration: 5.5 min
-- Total execution time: 0.55 hours
+- Total plans completed: 7
+- Average duration: 4.9 min
+- Total execution time: 0.57 hours
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [████░░░░░░] 38% (6/16 plans complete)
 | 01 | 2 | 9 min | 4.5 min |
 | 02 | 2 | 17 min | 8.5 min |
 | 03 | 2 | 7 min | 3.5 min |
+| 04 | 1 | 3 min | 3.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 5m, 12m, 3m, 4m
-- Trend: Stable (Phase 3 complete, efficient execution)
+- Last 5 plans: 12m, 3m, 4m, 3m
+- Trend: Excellent (Phase 4 started, fast execution continues)
 
 *Updated after each plan completion*
 
@@ -47,6 +48,7 @@ Progress: [████░░░░░░] 38% (6/16 plans complete)
 | Phase 02 P02 | 12 min | 2 | 1 |
 | Phase 03 P01 | 3 min | 2 | 3 |
 | Phase 03 P02 | 4 min | 3 | 1 |
+| Phase 04 P01 | 3 min | 3 | 4 |
 
 ## Accumulated Context
 
@@ -72,6 +74,8 @@ Recent decisions affecting current work:
 - [Phase 02-02]: Write operations return success without processing - Phase 3 scope
 - [Phase 03-01]: Current Time write accepts 4 or 6 bytes to match BLE Time Profile flexibility
 - [Phase 03-01]: Last Sync timestamp automatically updated when Current Time is written
+- [Phase 04-01]: Connection handle tracked in ble_gap module, accessible via bq_ble_get_conn_handle()
+- [Phase 04-01]: Notification/indication helpers abstract NimBLE APIs for command handlers
 
 ### Pending Todos
 
@@ -84,6 +88,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-16
-Stopped at: Completed Phase 03 Plan 02 (Write Operations - Command Handlers). Phase 3 complete. Ready for Phase 04 (Command Processing & State Machine).
+Last session: 2026-02-17
+Stopped at: Completed Phase 04 Plan 01 (Notification Infrastructure). Ready for Phase 04 Plan 02 (Command Response Notifications).
 Resume file: None
