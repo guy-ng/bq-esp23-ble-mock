@@ -6,16 +6,19 @@
 
 static const char *TAG = "BLE";
 
+// Connection handle tracking
+static uint16_t g_conn_handle = BLE_HS_CONN_HANDLE_NONE;
+
 // Forward declarations
 static int ble_gap_event_handler(struct ble_gap_event *event, void *arg);
 
-void ble_gap_init(void) {
+void bq_ble_gap_init(void) {
     // Set preferred MTU to 247
     ble_att_set_preferred_mtu(247);
     ESP_LOGI(TAG, "GAP initialized, MTU preference set to 247");
 }
 
-void ble_gap_advertise_start(void) {
+void bq_ble_gap_advertise_start(void) {
     struct ble_gap_adv_params adv_params;
     struct ble_hs_adv_fields fields;
     struct ble_hs_adv_fields rsp_fields;
@@ -40,28 +43,13 @@ void ble_gap_advertise_start(void) {
         return;
     }
 
-    // Prepare scan response data (name + 128-bit UUIDs for OTA and Control)
+    // Prepare scan response data (name only — 128-bit UUIDs don't fit
+    // alongside name in 31-byte scan response; clients discover services
+    // after connecting via GATT service enumeration)
     memset(&rsp_fields, 0, sizeof(rsp_fields));
     rsp_fields.name = (uint8_t *)"BQ-Mock";
     rsp_fields.name_len = strlen("BQ-Mock");
     rsp_fields.name_is_complete = 1;
-
-    // Add OTA and Control service 128-bit UUIDs
-    // NOTE: 128-bit UUIDs in ble_uuid128_t.value[] are LITTLE-ENDIAN
-    // OTA: 00008018-0000-1000-8000-00805f9b34fb
-    // Control: 00001805-0000-1000-8000-00805f9b34fb
-    static const ble_uuid128_t uuid_ota = BLE_UUID128_INIT(
-        0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
-        0x00, 0x10, 0x00, 0x00, 0x18, 0x80, 0x00, 0x00
-    );
-    static const ble_uuid128_t uuid_control = BLE_UUID128_INIT(
-        0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
-        0x00, 0x10, 0x00, 0x00, 0x05, 0x18, 0x00, 0x00
-    );
-
-    rsp_fields.uuids128 = (ble_uuid128_t[]){ uuid_ota, uuid_control };
-    rsp_fields.num_uuids128 = 2;
-    rsp_fields.uuids128_is_complete = 0;  // More services available after connection
 
     rc = ble_gap_adv_rsp_set_fields(&rsp_fields);
     if (rc != 0) {
@@ -98,7 +86,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
                  event->connect.conn_handle, event->connect.status);
 
         if (event->connect.status == 0) {
-            // Connection successful, log peer address
+            // Connection successful, store handle and log peer address
+            g_conn_handle = event->connect.conn_handle;
             rc = ble_gap_conn_find(event->connect.conn_handle, &desc);
             if (rc == 0) {
                 ESP_LOGI(TAG, "Peer address: %02x:%02x:%02x:%02x:%02x:%02x",
@@ -109,15 +98,16 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
         } else {
             // Connection failed, restart advertising
             ESP_LOGW(TAG, "Connection failed, restarting advertising");
-            ble_gap_advertise_start();
+            bq_ble_gap_advertise_start();
         }
         break;
 
     case BLE_GAP_EVENT_DISCONNECT:
-        // Disconnected
+        // Disconnected, clear connection handle
+        g_conn_handle = BLE_HS_CONN_HANDLE_NONE;
         ESP_LOGI(TAG, "Disconnected (reason=%d), restarting advertising",
                  event->disconnect.reason);
-        ble_gap_advertise_start();
+        bq_ble_gap_advertise_start();
         break;
 
     case BLE_GAP_EVENT_MTU:
@@ -136,16 +126,20 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_ADV_COMPLETE:
         // Advertising completed (timeout or manual stop)
         ESP_LOGI(TAG, "Advertising complete, restarting");
-        ble_gap_advertise_start();
+        bq_ble_gap_advertise_start();
         break;
 
     case BLE_GAP_EVENT_CONN_UPDATE:
         // Connection parameters updated
-        ESP_LOGI(TAG, "Connection updated (handle=%d, interval=%d, latency=%d, timeout=%d)",
-                 event->conn_update.conn_handle,
-                 event->conn_update.conn_itvl,
-                 event->conn_update.conn_latency,
-                 event->conn_update.supervision_timeout);
+        rc = ble_gap_conn_find(event->conn_update.conn_handle, &desc);
+        if (rc == 0) {
+            ESP_LOGI(TAG, "Connection updated (handle=%d, interval=%d, latency=%d, timeout=%d)",
+                     event->conn_update.conn_handle,
+                     desc.conn_itvl, desc.conn_latency, desc.supervision_timeout);
+        } else {
+            ESP_LOGI(TAG, "Connection updated (handle=%d, status=%d)",
+                     event->conn_update.conn_handle, event->conn_update.status);
+        }
         break;
 
     default:
@@ -154,4 +148,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
     }
 
     return 0;
+}
+
+uint16_t bq_ble_get_conn_handle(void) {
+    return g_conn_handle;
 }
