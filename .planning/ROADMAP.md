@@ -90,10 +90,11 @@ Plans:
   1. Battery level decreases over time (~1% per minute) and resets at threshold; subscribed clients see the drain via notifications
   2. Temperature fluctuates within 22-26 C range with gradual drift (not random jumps); humidity fluctuates within 40-60%
   3. All sensor characteristics with subscribed clients receive periodic notification updates without any client-initiated action
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 05-01: TBD
+- [ ] 05-01-PLAN.md -- Mock engine module with FreeRTOS task infrastructure and battery drain task
+- [ ] 05-02-PLAN.md -- Sensor drift tasks for temperature and humidity with gradual fluctuation
 
 ### Phase 6: State Machine Simulation
 **Goal**: Extract Pill service runs a realistic multi-step state machine (Idle -> Rotating -> Extracting -> Verifying -> Complete/Failed) with timing that exercises the app's async handling
@@ -143,7 +144,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 2. Read Operations & Static Data | 2/2 | Complete | 2026-02-16 |
 | 3. Write Operations & Command Handling | 2/2 | Complete | 2026-02-17 |
 | 4. Notifications & Subscriptions | 4/4 | Complete | 2026-02-17 |
-| 5. Dynamic Mock Data Engine | 0/1 | Not started | - |
+| 5. Dynamic Mock Data Engine | 0/2 | Not started | - |
 | 6. State Machine Simulation | 0/1 | Not started | - |
 | 7. Offline Sync Simulation | 0/1 | Not started | - |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
