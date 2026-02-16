@@ -43,6 +43,8 @@ extern uint8_t mock_data_time_zone[1];
 extern uint8_t mock_data_time_dst_offset[1];
 extern uint8_t mock_data_time_last_sync[4];     // uint32 LE
 
+uint32_t mock_data_get_current_time(void);
+
 // =============================================================================
 // Terminal Command Service
 // =============================================================================

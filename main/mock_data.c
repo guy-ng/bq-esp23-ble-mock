@@ -52,6 +52,14 @@ uint8_t mock_data_time_zone[1] = { 0x00 };       // UTC+0
 uint8_t mock_data_time_dst_offset[1] = { 0x00 };  // No DST
 uint8_t mock_data_time_last_sync[4] = { 0x00, 0x00, 0x00, 0x00 };
 
+uint32_t mock_data_get_current_time(void) {
+    // Read as little-endian
+    return (uint32_t)mock_data_time_current_time[0] |
+           ((uint32_t)mock_data_time_current_time[1] << 8) |
+           ((uint32_t)mock_data_time_current_time[2] << 16) |
+           ((uint32_t)mock_data_time_current_time[3] << 24);
+}
+
 // =============================================================================
 // Terminal Command Service
 // =============================================================================

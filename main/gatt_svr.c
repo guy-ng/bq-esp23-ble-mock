@@ -676,52 +676,61 @@ static int gatt_chr_access_sync(uint16_t conn_handle, uint16_t attr_handle,
                 os_mbuf_copydata(ctxt->om, 0, len, buf);
                 log_write_request("Sync Control", uuid16, buf, len);
                 // Commands: 0x01=Start, 0x02=Pause, 0x03=Resume, 0x04=Abort, 0x05=Complete
-                ESP_LOGI(TAG, "Sync command: 0x%02X", buf[0]);
 
-                // If Start command, stream a mock sync record via Sync Data
-                if (buf[0] == 0x01) {  // Start Sync command
-                    // Format per SYNC-02: [record_type, timestamp(4), sequence, payload...]
-                    // Record types: 0x01=Extraction, 0x02=Error, 0x03=Telemetry, 0x04=State
-                    uint8_t record[12] = {
-                        0x01,              // Type: Extraction event
-                        0x00, 0x00, 0x00, 0x00, // Timestamp placeholder
-                        0x01,              // Sequence number
-                        0x05,              // Position
-                        0x00,              // Result: success
-                        0x03,              // Duration: 3 seconds
-                        75,                // Battery level
-                        0x00, 0x00         // Padding
-                    };
-                    // Fill mock timestamp (could use time() if available)
-                    uint32_t now = 1700000000;  // Mock Unix timestamp
-                    record[1] = now & 0xFF;
-                    record[2] = (now >> 8) & 0xFF;
-                    record[3] = (now >> 16) & 0xFF;
-                    record[4] = (now >> 24) & 0xFF;
+                uint8_t cmd = buf[0];
+                uint8_t result = 0x00;  // Success by default
 
-                    gatt_send_notify(chr_handle_sync_data, record, 10);
-                    ESP_LOGI(TAG, "Sync Data: sent mock extraction record");
-                }
+                if (cmd == 0x01) {
+                    // Start Sync command
+                    // Extract start_timestamp from bytes 1-4 if present (default to current time)
+                    uint32_t start_timestamp;
+                    if (len >= 5) {
+                        start_timestamp = (uint32_t)buf[1] |
+                                        ((uint32_t)buf[2] << 8) |
+                                        ((uint32_t)buf[3] << 16) |
+                                        ((uint32_t)buf[4] << 24);
+                    } else {
+                        start_timestamp = mock_data_get_current_time();
+                    }
+                    ESP_LOGI(TAG, "Sync Control: Start from timestamp %u", (unsigned)start_timestamp);
+                    mock_engine_start_sync(start_timestamp);
 
-                // Sync Status notification: [state, pending(2), synced(2), progress]
-                // States: 0x00=Idle, 0x01=Syncing, 0x02=Paused, 0x03=Error
-                uint8_t sync_status[6] = {0};
-                if (buf[0] == 0x01) {  // Start
-                    sync_status[0] = 0x01;  // Syncing
-                    sync_status[1] = 0x05;  // 5 records pending (mock)
-                    sync_status[5] = 0;     // 0% progress
-                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
-                } else if (buf[0] == 0x05) {  // Complete
-                    sync_status[0] = 0x00;  // Idle
-                    sync_status[3] = 0x05;  // 5 records synced (mock)
-                    sync_status[5] = 100;   // 100% progress
-                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
+                } else if (cmd == 0x02) {
+                    // Pause Sync command
+                    ESP_LOGI(TAG, "Sync Control: Pause");
+                    mock_engine_pause_sync();
+
+                } else if (cmd == 0x03) {
+                    // Resume Sync command
+                    ESP_LOGI(TAG, "Sync Control: Resume");
+                    mock_engine_resume_sync();
+
+                } else if (cmd == 0x04) {
+                    // Abort Sync command
+                    ESP_LOGI(TAG, "Sync Control: Abort");
+                    mock_engine_abort_sync();
+
+                } else if (cmd == 0x05) {
+                    // Mark Complete command
+                    // If sync is idle and records were synced, update last sync time
+                    if (mock_engine_get_sync_state() == SYNC_STATE_IDLE) {
+                        uint32_t current_time = mock_data_get_current_time();
+                        mock_data_set_last_sync_time(current_time);
+                        ESP_LOGI(TAG, "Sync Control: Mark Complete - updated last sync time to %u",
+                                (unsigned)current_time);
+                    } else {
+                        ESP_LOGW(TAG, "Sync Control: Cannot mark complete - sync still active");
+                    }
+
+                } else {
+                    ESP_LOGW(TAG, "Sync Control: Unknown command 0x%02X", cmd);
+                    result = 0x01;  // Error: unknown command
                 }
 
                 // Send Indicate response: [cmd_code, result]
                 uint8_t response[2] = {
-                    buf[0],     // Echo command code
-                    0x00        // Result: Success
+                    cmd,      // Echo command code
+                    result    // Result
                 };
                 gatt_send_indicate(chr_handle_sync_control, response, 2);
 
