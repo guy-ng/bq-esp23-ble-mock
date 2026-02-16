@@ -7,7 +7,7 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 ## Phases
 
 - [x] **Phase 1: Core GATT Server Skeleton** - Bootable ESP32-S3 advertising as "BQ-Mock" with all 11 services registered and connectable (completed 2026-02-16)
-- [ ] **Phase 2: Read Operations & Static Data** - All read-only characteristics return valid binary data matching spec formats
+- [x] **Phase 2: Read Operations & Static Data** - All read-only characteristics return valid binary data matching spec formats (completed 2026-02-16)
 - [ ] **Phase 3: Write Operations & Command Handling** - All writable characteristics accept and validate data per spec binary formats
 - [ ] **Phase 4: Notifications & Subscriptions** - All Notify/Indicate characteristics push data to subscribed clients
 - [ ] **Phase 5: Dynamic Mock Data Engine** - Background tasks generate realistic temporal data (battery drain, sensor drift, periodic notifications)
@@ -45,8 +45,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md -- Mock data module with all static byte arrays for every readable characteristic
-- [ ] 02-02-PLAN.md -- Per-service GATT read callbacks replacing stubs, debug hex dump logging
+- [x] 02-01-PLAN.md -- Mock data module with all static byte arrays for every readable characteristic
+- [x] 02-02-PLAN.md -- Per-service GATT read callbacks replacing stubs, debug hex dump logging
 
 ### Phase 3: Write Operations & Command Handling
 **Goal**: All writable characteristics accept data, validate formats, and update internal state -- the app team can send commands and configure the mock device
@@ -139,7 +139,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Core GATT Server Skeleton | 2/2 | Complete | 2026-02-16 |
-| 2. Read Operations & Static Data | 0/2 | Not started | - |
+| 2. Read Operations & Static Data | 2/2 | Complete | 2026-02-16 |
 | 3. Write Operations & Command Handling | 0/2 | Not started | - |
 | 4. Notifications & Subscriptions | 0/3 | Not started | - |
 | 5. Dynamic Mock Data Engine | 0/1 | Not started | - |
