@@ -74,12 +74,12 @@ Plans:
   3. Subscribing to sensor characteristics and then triggering a value change causes notification delivery to the subscriber
   4. Writing Control Command triggers an Indicate response with command code + result; writing Extract Command triggers Indicate response; writing Sync Control triggers Indicate response; writing Sound Control triggers Indicate response
   5. Terminal TX sends mock response notifications after RX write; Extract Status sends state transition notifications; Notification service sends mock event notifications
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
-- [ ] 04-03: TBD
+- [ ] 04-01-PLAN.md -- Notification infrastructure: connection handle tracking, notify/indicate helpers, subscription logging
+- [ ] 04-02-PLAN.md -- Command response indications for Control, Extract, Sync, and Sound commands
+- [ ] 04-03-PLAN.md -- Terminal TX notifications, OTA mock responses, Battery and Notification service helpers
 
 ### Phase 5: Dynamic Mock Data Engine
 **Goal**: Background FreeRTOS tasks produce temporal data changes -- battery drains, sensors fluctuate, and subscribed clients receive periodic notifications without any writes needed
@@ -141,7 +141,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 1. Core GATT Server Skeleton | 2/2 | Complete | 2026-02-16 |
 | 2. Read Operations & Static Data | 2/2 | Complete | 2026-02-16 |
 | 3. Write Operations & Command Handling | 2/2 | Complete | 2026-02-17 |
-| 4. Notifications & Subscriptions | 0/3 | Not started | - |
+| 4. Notifications & Subscriptions | 0/3 | Planned | - |
 | 5. Dynamic Mock Data Engine | 0/1 | Not started | - |
 | 6. State Machine Simulation | 0/1 | Not started | - |
 | 7. Offline Sync Simulation | 0/1 | Not started | - |
