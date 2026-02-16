@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 6 - State Machine Simulation (pending planning)
+**Current focus:** Phase 6 - State Machine Simulation
 
 ## Current Position
 
-Phase: 5 of 8 (Dynamic Mock Data Engine)
-Plan: 2 of 2 in current phase
+Phase: 6 of 8 (State Machine Simulation)
+Plan: 1 of 1 in current phase
 Status: Complete
-Last activity: 2026-02-17 -- Completed Plan 05-02: Sensor Drift Simulation
+Last activity: 2026-02-16 -- Completed Plan 06-01: Extraction State Machine
 
-Progress: [███████░░░] 75% (12/16 plans complete)
+Progress: [████████░░] 81% (13/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
-- Average duration: 4.3 min
-- Total execution time: 0.85 hours
+- Total plans completed: 13
+- Average duration: 4.2 min
+- Total execution time: 0.90 hours
 
 **By Phase:**
 
@@ -32,10 +32,11 @@ Progress: [███████░░░] 75% (12/16 plans complete)
 | 03 | 2 | 7 min | 3.5 min |
 | 04 | 4 | 18 min | 4.5 min |
 | 05 | 2 | 6 min | 3.0 min |
+| 06 | 1 | 3 min | 3.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 4m, 8m, 2m, 4m
-- Trend: Excellent (Consistent fast execution, Phase 5 complete)
+- Last 5 plans: 8m, 2m, 4m, 3m
+- Trend: Excellent (Consistent fast execution, Phase 6 in progress)
 
 *Updated after each plan completion*
 
@@ -55,6 +56,7 @@ Progress: [███████░░░] 75% (12/16 plans complete)
 | Phase 04 P04 | 8 min | 3 | 2 |
 | Phase 05 P01 | 2 min | 3 | 4 |
 | Phase 05 P02 | 4 min | 3 | 3 |
+| Phase 06 P01 | 3 min | 3 | 3 |
 
 ## Accumulated Context
 
@@ -98,6 +100,9 @@ Recent decisions affecting current work:
 - [Phase 05-02]: Humidity fluctuates within 40-60% range with gradual drift (±0.50% per tick)
 - [Phase 05-02]: 5 second interval for realistic environmental changes
 - [Phase 05-02]: Mid-range initial values (24.00 C, 50.00%) for balanced starting point
+- [Phase 06-01]: Extraction state machine uses 4.5s timing (1.5s+2s+1s) for realistic visible transitions
+- [Phase 06-01]: 10% random failure rate using esp_random() for error handling testing
+- [Phase 06-01]: Extraction task priority 6 (higher than sensors) for user-facing responsiveness
 
 ### Pending Todos
 
@@ -110,6 +115,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-17
-Stopped at: Completed Phase 05 (Dynamic Mock Data Engine). Ready for Phase 06.
+Last session: 2026-02-16
+Stopped at: Completed Phase 06 Plan 01 (Extraction State Machine). Phase 6 complete.
 Resume file: None
