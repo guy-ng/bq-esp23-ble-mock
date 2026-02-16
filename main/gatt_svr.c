@@ -25,6 +25,18 @@ static void log_read_response(const char *chr_name, uint16_t uuid_short,
              uuid_short, chr_name, hex_buf, (int)len);
 }
 
+static void log_write_request(const char *chr_name, uint16_t uuid_short,
+                               const uint8_t *data, size_t len) {
+    char hex_buf[128];
+    int pos = 0;
+    for (size_t i = 0; i < len && pos < sizeof(hex_buf) - 4; i++) {
+        pos += snprintf(hex_buf + pos, sizeof(hex_buf) - pos,
+                       "%s%02X", i > 0 ? " " : "", data[i]);
+    }
+    ESP_LOGI(TAG, "WRITE 0x%04X (%s): [%s] (%d bytes)",
+             uuid_short, chr_name, hex_buf, (int)len);
+}
+
 // =============================================================================
 // READ DATA HELPER
 // =============================================================================
@@ -130,8 +142,47 @@ static int gatt_chr_access_time_sync(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Time Sync: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement writes
-        return 0;
+        // Extract 16-bit UUID from 128-bit custom UUID
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_CURRENT_TIME) {
+                if (len != 4 && len != 6) {
+                    ESP_LOGW(TAG, "Time Sync: Current Time invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[6];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_time_current_time, buf, 4);
+                memcpy(mock_data_time_last_sync, buf, 4);  // Last sync = time just written
+                log_write_request("Current Time", uuid16, buf, len);
+                return 0;
+            } else if (uuid16 == CHR_UUID_TIME_ZONE) {
+                if (len != 1) {
+                    ESP_LOGW(TAG, "Time Sync: Time Zone invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[1];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_time_zone, buf, 1);
+                log_write_request("Time Zone", uuid16, buf, len);
+                return 0;
+            } else if (uuid16 == CHR_UUID_DST_OFFSET) {
+                if (len != 1) {
+                    ESP_LOGW(TAG, "Time Sync: DST Offset invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[1];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_time_dst_offset, buf, 1);
+                log_write_request("DST Offset", uuid16, buf, len);
+                return 0;
+            }
+        }
+        return BLE_ATT_ERR_UNLIKELY;
     }
     return 0;
 }
