@@ -440,9 +440,20 @@ static int gatt_chr_access_notif(uint16_t conn_handle, uint16_t attr_handle,
                 memcpy(mock_data_notification_config, buf, 5);
                 log_write_request("Notification Config", uuid16, buf, len);
                 return 0;
+            } else if (uuid16 == CHR_UUID_ACKNOWLEDGE) {
+                if (len != 1) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[1];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                log_write_request("Acknowledge", uuid16, buf, len);
+                // buf[0] = alert type to ack, or 0xFF for all
+                ESP_LOGI(TAG, "Acknowledge alert: 0x%02X%s", buf[0],
+                         buf[0] == 0xFF ? " (all)" : "");
+                return 0;
             }
         }
-        return 0;  // Accept other writes silently (Acknowledge command - Plan 03-02)
+        return 0;
     }
     return 0;
 }
@@ -467,7 +478,24 @@ static int gatt_chr_access_sync(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Offline Sync: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Sync Control writes
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_SYNC_CONTROL) {
+                if (len < 1 || len > 5) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[5];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                log_write_request("Sync Control", uuid16, buf, len);
+                // Commands: 0x01=Start, 0x02=Pause, 0x03=Resume, 0x04=Abort, 0x05=Complete
+                ESP_LOGI(TAG, "Sync command: 0x%02X", buf[0]);
+                return 0;  // Indicate response in Phase 4
+            }
+        }
         return 0;
     }
     return 0;
@@ -502,7 +530,31 @@ static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
             uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
             uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
 
-            if (uuid16 == CHR_UUID_SOUND_CONFIG) {
+            if (uuid16 == CHR_UUID_SOUND_CONTROL) {
+                if (len < 1 || len > 6) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[6];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                log_write_request("Sound Control", uuid16, buf, len);
+                // Commands: 0x01=Play, 0x02=Stop, 0x03=Upload Start, 0x04=Upload End, 0x05=Delete
+                ESP_LOGI(TAG, "Sound command: 0x%02X", buf[0]);
+                return 0;  // Indicate response in Phase 4
+            } else if (uuid16 == CHR_UUID_SOUND_UPLOAD) {
+                // Write-without-response for streaming audio data
+                // Packet: bytes 0-1 = sequence (uint16 LE), bytes 2-N = PCM data
+                if (len < 2) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[250];  // Max packet size
+                uint16_t copy_len = len > 250 ? 250 : len;
+                os_mbuf_copydata(ctxt->om, 0, copy_len, buf);
+                uint16_t seq = buf[0] | (buf[1] << 8);
+                ESP_LOGI(TAG, "Sound Upload: seq=%d, %d bytes data", seq, len - 2);
+                // Log only first few bytes to avoid spam
+                log_write_request("Sound Upload", uuid16, buf, copy_len > 10 ? 10 : copy_len);
+                return 0;
+            } else if (uuid16 == CHR_UUID_SOUND_CONFIG) {
                 if (len != 5) {
                     ESP_LOGW(TAG, "Sound: Config invalid len %d", len);
                     return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
@@ -524,7 +576,7 @@ static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
                 return 0;
             }
         }
-        return 0;  // Accept other writes silently (Control, Upload commands - Plan 03-02)
+        return 0;
     }
     return 0;
 }
