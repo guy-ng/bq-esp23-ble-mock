@@ -142,31 +142,87 @@
 
 ## Traceability
 
-Populated during roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| BLE-01..05 | TBD | Pending |
-| GATT-01..03 | TBD | Pending |
-| DIS-01..02 | TBD | Pending |
-| OTA-01..02 | TBD | Pending |
-| TIME-01..03 | TBD | Pending |
-| TERM-01..03 | TBD | Pending |
-| SENS-01..07 | TBD | Pending |
-| CTRL-01..04 | TBD | Pending |
-| EXTR-01..04 | TBD | Pending |
-| SDRV-01..04 | TBD | Pending |
-| NTFY-01..04 | TBD | Pending |
-| SYNC-01..04 | TBD | Pending |
-| SND-01..05 | TBD | Pending |
-| MOCK-01..07 | TBD | Pending |
-| DBG-01..04 | TBD | Pending |
+| BLE-01 | Phase 1 | Pending |
+| BLE-02 | Phase 1 | Pending |
+| BLE-03 | Phase 1 | Pending |
+| BLE-04 | Phase 1 | Pending |
+| BLE-05 | Phase 1 | Pending |
+| GATT-01 | Phase 1 | Pending |
+| GATT-02 | Phase 1 | Pending |
+| GATT-03 | Phase 3 | Pending |
+| DIS-01 | Phase 2 | Pending |
+| DIS-02 | Phase 4 | Pending |
+| OTA-01 | Phase 4 | Pending |
+| OTA-02 | Phase 4 | Pending |
+| TIME-01 | Phase 3 | Pending |
+| TIME-02 | Phase 3 | Pending |
+| TIME-03 | Phase 3 | Pending |
+| TERM-01 | Phase 3 | Pending |
+| TERM-02 | Phase 4 | Pending |
+| TERM-03 | Phase 4 | Pending |
+| SENS-01 | Phase 2 | Pending |
+| SENS-02 | Phase 2 | Pending |
+| SENS-03 | Phase 2 | Pending |
+| SENS-04 | Phase 2 | Pending |
+| SENS-05 | Phase 2 | Pending |
+| SENS-06 | Phase 2 | Pending |
+| SENS-07 | Phase 4 | Pending |
+| CTRL-01 | Phase 3 | Pending |
+| CTRL-02 | Phase 4 | Pending |
+| CTRL-03 | Phase 2 | Pending |
+| CTRL-04 | Phase 4 | Pending |
+| EXTR-01 | Phase 4 | Pending |
+| EXTR-02 | Phase 4 | Pending |
+| EXTR-03 | Phase 2 | Pending |
+| EXTR-04 | Phase 3 | Pending |
+| SDRV-01 | Phase 2 | Pending |
+| SDRV-02 | Phase 2 | Pending |
+| SDRV-03 | Phase 2 | Pending |
+| SDRV-04 | Phase 2 | Pending |
+| NTFY-01 | Phase 4 | Pending |
+| NTFY-02 | Phase 3 | Pending |
+| NTFY-03 | Phase 2 | Pending |
+| NTFY-04 | Phase 3 | Pending |
+| SYNC-01 | Phase 4 | Pending |
+| SYNC-02 | Phase 4 | Pending |
+| SYNC-03 | Phase 2 | Pending |
+| SYNC-04 | Phase 2 | Pending |
+| SND-01 | Phase 4 | Pending |
+| SND-02 | Phase 3 | Pending |
+| SND-03 | Phase 2 | Pending |
+| SND-04 | Phase 3 | Pending |
+| SND-05 | Phase 3 | Pending |
+| MOCK-01 | Phase 5 | Pending |
+| MOCK-02 | Phase 5 | Pending |
+| MOCK-03 | Phase 5 | Pending |
+| MOCK-04 | Phase 6 | Pending |
+| MOCK-05 | Phase 6 | Pending |
+| MOCK-06 | Phase 7 | Pending |
+| MOCK-07 | Phase 5 | Pending |
+| DBG-01 | Phase 1 | Pending |
+| DBG-02 | Phase 2 | Pending |
+| DBG-03 | Phase 3 | Pending |
+| DBG-04 | Phase 8 | Pending |
 
 **Coverage:**
-- v1 requirements: 57 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 57
+- v1 requirements: 61 total
+- Mapped to phases: 61/61
+- Unmapped: 0
+
+**Per-phase distribution:**
+| Phase | Count | Categories |
+|-------|-------|------------|
+| Phase 1: Core GATT Server Skeleton | 8 | BLE, GATT, DBG |
+| Phase 2: Read Operations & Static Data | 18 | DIS, SENS, CTRL, EXTR, SDRV, NTFY, SYNC, SND, DBG |
+| Phase 3: Write Operations & Command Handling | 13 | GATT, TIME, TERM, CTRL, EXTR, NTFY, SND, DBG |
+| Phase 4: Notifications & Subscriptions | 14 | DIS, OTA, TERM, SENS, CTRL, EXTR, NTFY, SYNC, SND |
+| Phase 5: Dynamic Mock Data Engine | 4 | MOCK |
+| Phase 6: State Machine Simulation | 2 | MOCK |
+| Phase 7: Offline Sync Simulation | 1 | MOCK |
+| Phase 8: LED Indicators & Polish | 1 | DBG |
 
 ---
 *Requirements defined: 2026-02-16*
-*Last updated: 2026-02-16 after initial definition*
+*Last updated: 2026-02-16 after roadmap creation — traceability populated*

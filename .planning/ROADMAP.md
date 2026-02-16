@@ -1,0 +1,148 @@
+# Roadmap: BQ Mock BLE Peripheral
+
+## Overview
+
+This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT services from the BQ pill dispenser spec with realistic mock behaviors. The build progresses from a bootable GATT skeleton (all services registered upfront per NimBLE's static architecture) through read/write/notify layers, culminating in dynamic simulation engines that produce temporal sensor data, state machine workflows, and generated event history. Eight phases deliver incremental, testable capabilities -- the mobile app team gains a functional mock device by Phase 4 and a realistic simulator by Phase 6.
+
+## Phases
+
+- [ ] **Phase 1: Core GATT Server Skeleton** - Bootable ESP32-S3 advertising as "BQ-Mock" with all 11 services registered and connectable
+- [ ] **Phase 2: Read Operations & Static Data** - All read-only characteristics return valid binary data matching spec formats
+- [ ] **Phase 3: Write Operations & Command Handling** - All writable characteristics accept and validate data per spec binary formats
+- [ ] **Phase 4: Notifications & Subscriptions** - All Notify/Indicate characteristics push data to subscribed clients
+- [ ] **Phase 5: Dynamic Mock Data Engine** - Background tasks generate realistic temporal data (battery drain, sensor drift, periodic notifications)
+- [ ] **Phase 6: State Machine Simulation** - Extract Pill service runs full state machine with realistic timing
+- [ ] **Phase 7: Offline Sync Simulation** - Sync service generates plausible event history and streams it
+- [ ] **Phase 8: LED Indicators & Polish** - LED connection status and final integration validation
+
+## Phase Details
+
+### Phase 1: Core GATT Server Skeleton
+**Goal**: A mobile app can discover "BQ-Mock", connect, and see all 11 services with their characteristics listed in a BLE scanner
+**Depends on**: Nothing (first phase)
+**Requirements**: BLE-01, BLE-02, BLE-03, BLE-04, BLE-05, GATT-01, GATT-02, DBG-01
+**Success Criteria** (what must be TRUE):
+  1. A BLE scanner (nRF Connect or LightBlue) discovers a device named "BQ-Mock" with advertised service UUIDs
+  2. The scanner connects and enumerates all 11 services with correct UUIDs and ~45 characteristics with correct property flags
+  3. Connection is stable (no random disconnects over 60 seconds), MTU negotiates to 247, and no pairing prompt appears
+  4. Serial console prints connection, disconnection, and MTU negotiation events
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: TBD
+- [ ] 01-02: TBD
+
+### Phase 2: Read Operations & Static Data
+**Goal**: Every readable characteristic returns valid binary data that a BLE scanner can display and that matches the protocol spec byte layouts exactly
+**Depends on**: Phase 1
+**Requirements**: DIS-01, SENS-01, SENS-02, SENS-03, SENS-04, SENS-05, SENS-06, CTRL-03, EXTR-03, SDRV-01, SDRV-02, SDRV-03, SDRV-04, NTFY-03, SYNC-03, SYNC-04, SND-03, DBG-02
+**Success Criteria** (what must be TRUE):
+  1. Reading DIS characteristics returns correct mock strings (Model "BQ-1000", Serial "MOCK-001", FW "1.0.0", HW "S3-Rev1", Manufacturer "BQ")
+  2. Reading any sensor characteristic (temperature, humidity, motor, lid, pill detection, sensor status) returns a valid binary payload with correct byte length and little-endian encoding
+  3. Reading Sub Drive characteristics returns valid cartridge info (26 bytes), status, pill counts (13 bytes), and medication info (53 bytes)
+  4. Reading Extract History returns up to 10 mock records in 8-byte format; Schedule, Sync Status, Sound List, Alert Status, and Control Status all return valid payloads
+  5. Serial console logs every read operation with the characteristic UUID and hex dump of returned data
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD
+- [ ] 02-02: TBD
+
+### Phase 3: Write Operations & Command Handling
+**Goal**: All writable characteristics accept data, validate formats, and update internal state -- the app team can send commands and configure the mock device
+**Depends on**: Phase 2
+**Requirements**: GATT-03, TIME-01, TIME-02, TIME-03, TERM-01, CTRL-01, EXTR-04, NTFY-02, NTFY-04, SND-02, SND-04, SND-05, DBG-03
+**Success Criteria** (what must be TRUE):
+  1. Writing a Unix timestamp to Current Time updates the stored time; reading it back returns the written value; Last Sync reflects the write timestamp
+  2. Writing to Time Zone/DST, Notification Config, Schedule, Sound Config, and Volume characteristics persists in memory and reads back correctly
+  3. Writing to Terminal RX, Control Command, Extract Command (write-accept only), and Sound Upload characteristics accepts data without error
+  4. Writing to a read-only characteristic returns BLE ATT error (property enforcement); writing an incorrectly sized payload returns an appropriate error
+  5. Serial console logs every write operation with characteristic UUID and hex dump of received data
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD
+- [ ] 03-02: TBD
+
+### Phase 4: Notifications & Subscriptions
+**Goal**: All Notify/Indicate characteristics push data to subscribed clients -- the app team receives server-initiated updates for battery, sensors, status changes, and command responses
+**Depends on**: Phase 3
+**Requirements**: DIS-02, OTA-01, OTA-02, TERM-02, TERM-03, SENS-07, CTRL-02, CTRL-04, EXTR-01, EXTR-02, NTFY-01, SYNC-01, SYNC-02, SND-01
+**Success Criteria** (what must be TRUE):
+  1. Subscribing to Battery Level and reading it returns 0-100; subscribing triggers periodic notifications with the current level
+  2. Writing an OTA Start command triggers an Accept/Reject notification; writing firmware data triggers sector ACK notifications
+  3. Subscribing to sensor characteristics and then triggering a value change causes notification delivery to the subscriber
+  4. Writing Control Command triggers an Indicate response with command code + result; writing Extract Command triggers Indicate response; writing Sync Control triggers Indicate response; writing Sound Control triggers Indicate response
+  5. Terminal TX sends mock response notifications after RX write; Extract Status sends state transition notifications; Notification service sends mock event notifications
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD
+- [ ] 04-02: TBD
+- [ ] 04-03: TBD
+
+### Phase 5: Dynamic Mock Data Engine
+**Goal**: Background FreeRTOS tasks produce temporal data changes -- battery drains, sensors fluctuate, and subscribed clients receive periodic notifications without any writes needed
+**Depends on**: Phase 4
+**Requirements**: MOCK-01, MOCK-02, MOCK-03, MOCK-07
+**Success Criteria** (what must be TRUE):
+  1. Battery level decreases over time (~1% per minute) and resets at threshold; subscribed clients see the drain via notifications
+  2. Temperature fluctuates within 22-26 C range with gradual drift (not random jumps); humidity fluctuates within 40-60%
+  3. All sensor characteristics with subscribed clients receive periodic notification updates without any client-initiated action
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD
+
+### Phase 6: State Machine Simulation
+**Goal**: Extract Pill service runs a realistic multi-step state machine (Idle -> Rotating -> Extracting -> Verifying -> Complete/Failed) with timing that exercises the app's async handling
+**Depends on**: Phase 5
+**Requirements**: MOCK-04, MOCK-05
+**Success Criteria** (what must be TRUE):
+  1. Writing an extract command triggers state transitions (Idle -> Rotating -> Extracting -> Verifying -> Complete) visible via Extract Status notifications
+  2. The full extraction sequence takes 5-10 seconds with distinct timing per state; the app sees each transition as a separate notification
+  3. Extraction can result in success or failure; failure triggers appropriate error state notification
+**Plans**: TBD
+
+Plans:
+- [ ] 06-01: TBD
+
+### Phase 7: Offline Sync Simulation
+**Goal**: Sync service generates plausible event history (past extractions, telemetry snapshots, state changes) and streams it to the client on demand
+**Depends on**: Phase 6
+**Requirements**: MOCK-06
+**Success Criteria** (what must be TRUE):
+  1. Writing Sync Start triggers generation of mock event history records (extractions, temperature readings, state changes) with plausible timestamps
+  2. Generated records stream to the client via Sync Data notifications with progress updates via Sync Status
+**Plans**: TBD
+
+Plans:
+- [ ] 07-01: TBD
+
+### Phase 8: LED Indicators & Polish
+**Goal**: LED provides visual connection status and all debug logging is comprehensive -- the device is a complete, polished development tool
+**Depends on**: Phase 7
+**Requirements**: DBG-04
+**Success Criteria** (what must be TRUE):
+  1. LED is off when idle, blinks during advertising, and goes solid when a client is connected
+  2. End-to-end test: connect, read all services, write commands, receive notifications, observe state machine, run sync -- all work together without errors
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Core GATT Server Skeleton | 0/2 | Not started | - |
+| 2. Read Operations & Static Data | 0/2 | Not started | - |
+| 3. Write Operations & Command Handling | 0/2 | Not started | - |
+| 4. Notifications & Subscriptions | 0/3 | Not started | - |
+| 5. Dynamic Mock Data Engine | 0/1 | Not started | - |
+| 6. State Machine Simulation | 0/1 | Not started | - |
+| 7. Offline Sync Simulation | 0/1 | Not started | - |
+| 8. LED Indicators & Polish | 0/1 | Not started | - |
