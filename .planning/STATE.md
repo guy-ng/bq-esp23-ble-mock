@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 5 - Dynamic Mock Data Engine
+**Current focus:** Phase 6 - State Machine Simulation (pending planning)
 
 ## Current Position
 
@@ -111,5 +111,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed Phase 05 Plan 02 (Sensor Drift Simulation). Phase 5 complete.
+Stopped at: Completed Phase 05 (Dynamic Mock Data Engine). Ready for Phase 06.
 Resume file: None

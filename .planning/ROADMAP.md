@@ -10,7 +10,7 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 - [x] **Phase 2: Read Operations & Static Data** - All read-only characteristics return valid binary data matching spec formats (completed 2026-02-16)
 - [x] **Phase 3: Write Operations & Command Handling** - All writable characteristics accept and validate data per spec binary formats (completed 2026-02-17)
 - [x] **Phase 4: Notifications & Subscriptions** - All Notify/Indicate characteristics push data to subscribed clients (completed 2026-02-17)
-- [ ] **Phase 5: Dynamic Mock Data Engine** - Background tasks generate realistic temporal data (battery drain, sensor drift, periodic notifications)
+- [x] **Phase 5: Dynamic Mock Data Engine** - Background tasks generate realistic temporal data (battery drain, sensor drift, periodic notifications) (completed 2026-02-17)
 - [ ] **Phase 6: State Machine Simulation** - Extract Pill service runs full state machine with realistic timing
 - [ ] **Phase 7: Offline Sync Simulation** - Sync service generates plausible event history and streams it
 - [ ] **Phase 8: LED Indicators & Polish** - LED connection status and final integration validation
@@ -93,8 +93,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 05-01-PLAN.md -- Mock engine module with FreeRTOS task infrastructure and battery drain task
-- [ ] 05-02-PLAN.md -- Sensor drift tasks for temperature and humidity with gradual fluctuation
+- [x] 05-01-PLAN.md -- Mock engine module with FreeRTOS task infrastructure and battery drain task
+- [x] 05-02-PLAN.md -- Sensor drift tasks for temperature and humidity with gradual fluctuation
 
 ### Phase 6: State Machine Simulation
 **Goal**: Extract Pill service runs a realistic multi-step state machine (Idle -> Rotating -> Extracting -> Verifying -> Complete/Failed) with timing that exercises the app's async handling
@@ -144,7 +144,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 2. Read Operations & Static Data | 2/2 | Complete | 2026-02-16 |
 | 3. Write Operations & Command Handling | 2/2 | Complete | 2026-02-17 |
 | 4. Notifications & Subscriptions | 4/4 | Complete | 2026-02-17 |
-| 5. Dynamic Mock Data Engine | 0/2 | Not started | - |
+| 5. Dynamic Mock Data Engine | 2/2 | Complete | 2026-02-17 |
 | 6. State Machine Simulation | 0/1 | Not started | - |
 | 7. Offline Sync Simulation | 0/1 | Not started | - |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
