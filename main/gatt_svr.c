@@ -607,6 +607,47 @@ static int gatt_chr_access_sync(uint16_t conn_handle, uint16_t attr_handle,
                 log_write_request("Sync Control", uuid16, buf, len);
                 // Commands: 0x01=Start, 0x02=Pause, 0x03=Resume, 0x04=Abort, 0x05=Complete
                 ESP_LOGI(TAG, "Sync command: 0x%02X", buf[0]);
+
+                // If Start command, stream a mock sync record via Sync Data
+                if (buf[0] == 0x01) {  // Start Sync command
+                    // Format per SYNC-02: [record_type, timestamp(4), sequence, payload...]
+                    // Record types: 0x01=Extraction, 0x02=Error, 0x03=Telemetry, 0x04=State
+                    uint8_t record[12] = {
+                        0x01,              // Type: Extraction event
+                        0x00, 0x00, 0x00, 0x00, // Timestamp placeholder
+                        0x01,              // Sequence number
+                        0x05,              // Position
+                        0x00,              // Result: success
+                        0x03,              // Duration: 3 seconds
+                        75,                // Battery level
+                        0x00, 0x00         // Padding
+                    };
+                    // Fill mock timestamp (could use time() if available)
+                    uint32_t now = 1700000000;  // Mock Unix timestamp
+                    record[1] = now & 0xFF;
+                    record[2] = (now >> 8) & 0xFF;
+                    record[3] = (now >> 16) & 0xFF;
+                    record[4] = (now >> 24) & 0xFF;
+
+                    gatt_send_notify(chr_handle_sync_data, record, 10);
+                    ESP_LOGI(TAG, "Sync Data: sent mock extraction record");
+                }
+
+                // Sync Status notification: [state, pending(2), synced(2), progress]
+                // States: 0x00=Idle, 0x01=Syncing, 0x02=Paused, 0x03=Error
+                uint8_t sync_status[6] = {0};
+                if (buf[0] == 0x01) {  // Start
+                    sync_status[0] = 0x01;  // Syncing
+                    sync_status[1] = 0x05;  // 5 records pending (mock)
+                    sync_status[5] = 0;     // 0% progress
+                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
+                } else if (buf[0] == 0x05) {  // Complete
+                    sync_status[0] = 0x00;  // Idle
+                    sync_status[3] = 0x05;  // 5 records synced (mock)
+                    sync_status[5] = 100;   // 100% progress
+                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
+                }
+
                 return 0;  // Indicate response in Phase 4
             }
         }
