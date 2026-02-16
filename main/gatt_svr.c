@@ -335,6 +335,15 @@ static int gatt_chr_access_terminal(uint16_t conn_handle, uint16_t attr_handle,
                 int resp_len = snprintf(response, sizeof(response), "OK: %s\n", (char*)buf);
                 if (resp_len > 0 && resp_len < (int)sizeof(response)) {
                     gatt_send_notify(chr_handle_terminal_tx, (uint8_t*)response, resp_len);
+
+                    // Notify Command Status - execution state
+                    // Format per TERM-03: [response_type, ascii_data...]
+                    // Types: 0x00=Output, 0x01=Complete(success), 0x02=Complete(error), 0x03=InProgress
+                    uint8_t cmd_status[2] = {
+                        0x01,  // Command complete (success)
+                        0x00   // No additional data
+                    };
+                    gatt_send_notify(chr_handle_terminal_status, cmd_status, 2);
                 }
 
                 return 0;
@@ -424,6 +433,27 @@ static int gatt_chr_access_control(uint16_t conn_handle, uint16_t attr_handle,
                     0x00        // Reserved/data
                 };
                 gatt_send_indicate(chr_handle_control_command, response, 3);
+
+                // If Rotate command, notify Position change
+                if (buf[0] == 0x02 && len >= 2) {  // Rotate command with position
+                    uint8_t new_position = buf[1];
+                    if (new_position <= 11) {  // Valid position 0-11
+                        // Position format per CTRL-04: single byte 0-11
+                        gatt_send_notify(chr_handle_position, &new_position, 1);
+                        ESP_LOGI(TAG, "Position notification: slot %d", new_position);
+                    }
+                }
+
+                // Also notify Control Status for any command
+                // Format per Control Status: [state, last_cmd, last_result, current_pos]
+                // States: 0x00=Idle, 0x01=Executing, 0x02=Error, 0x03=Calibrating
+                uint8_t ctrl_status[4] = {
+                    0x00,      // Idle (mock completes instantly)
+                    buf[0],    // Last command code
+                    0x00,      // Last result: Success
+                    (buf[0] == 0x02 && len >= 2) ? buf[1] : 0x00  // Current position
+                };
+                gatt_send_notify(chr_handle_control_status, ctrl_status, 4);
 
                 return 0;
             } else if (uuid16 == CHR_UUID_POSITION) {
