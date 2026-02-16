@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-16)
 ## Current Position
 
 Phase: 5 of 8 (Dynamic Mock Data Engine)
-Plan: 1 of 2 in current phase
-Status: In Progress
-Last activity: 2026-02-17 -- Completed Plan 05-01: Mock Engine with Battery Drain Task
+Plan: 2 of 2 in current phase
+Status: Complete
+Last activity: 2026-02-17 -- Completed Plan 05-02: Sensor Drift Simulation
 
-Progress: [██████░░░░] 69% (11/16 plans complete)
+Progress: [███████░░░] 75% (12/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
-- Average duration: 4.5 min
-- Total execution time: 0.83 hours
+- Total plans completed: 12
+- Average duration: 4.3 min
+- Total execution time: 0.85 hours
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [██████░░░░] 69% (11/16 plans complete)
 | 02 | 2 | 17 min | 8.5 min |
 | 03 | 2 | 7 min | 3.5 min |
 | 04 | 4 | 18 min | 4.5 min |
-| 05 | 1 | 2 min | 2.0 min |
+| 05 | 2 | 6 min | 3.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 3m, 4m, 8m, 2m
-- Trend: Excellent (Consistent fast execution, Phase 5 started)
+- Last 5 plans: 4m, 8m, 2m, 4m
+- Trend: Excellent (Consistent fast execution, Phase 5 complete)
 
 *Updated after each plan completion*
 
@@ -54,6 +54,7 @@ Progress: [██████░░░░] 69% (11/16 plans complete)
 | Phase 04 P03 | 4 min | 3 | 4 |
 | Phase 04 P04 | 8 min | 3 | 2 |
 | Phase 05 P01 | 2 min | 3 | 4 |
+| Phase 05 P02 | 4 min | 3 | 3 |
 
 ## Accumulated Context
 
@@ -93,6 +94,10 @@ Recent decisions affecting current work:
 - [Phase 05-01]: Battery drains while advertising (not just connected) for realistic behavior
 - [Phase 05-01]: 6 second interval for demo vs 60 second production rate
 - [Phase 05-01]: Reset to 100% at 5% threshold instead of 0% to maintain usability
+- [Phase 05-02]: Temperature fluctuates within 22-26 C range with gradual drift (±0.10 C per tick)
+- [Phase 05-02]: Humidity fluctuates within 40-60% range with gradual drift (±0.50% per tick)
+- [Phase 05-02]: 5 second interval for realistic environmental changes
+- [Phase 05-02]: Mid-range initial values (24.00 C, 50.00%) for balanced starting point
 
 ### Pending Todos
 
@@ -106,5 +111,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed Phase 05 Plan 01 (Mock Engine with Battery Drain Task). Phase 5 in progress.
+Stopped at: Completed Phase 05 Plan 02 (Sensor Drift Simulation). Phase 5 complete.
 Resume file: None
