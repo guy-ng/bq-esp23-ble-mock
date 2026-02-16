@@ -1373,3 +1373,53 @@ int gatt_notify_mock_event(void) {
     };
     return gatt_send_notify(chr_handle_notification, event, sizeof(event));
 }
+
+// =============================================================================
+// SENSOR NOTIFICATION HELPERS (for Phase 5 dynamic mock engine)
+// =============================================================================
+
+int gatt_notify_sensor_status(const uint8_t *data, size_t len) {
+    // Sensor Status: 2 bytes [status_flags, error_flags]
+    if (len != 2) return -1;
+    return gatt_send_notify(chr_handle_sensor_status, data, len);
+}
+
+int gatt_notify_temperature(int16_t temp_celsius_x100) {
+    // Temperature: 2 bytes int16 in 0.01C units
+    uint8_t data[2] = {
+        temp_celsius_x100 & 0xFF,
+        (temp_celsius_x100 >> 8) & 0xFF
+    };
+    return gatt_send_notify(chr_handle_temperature, data, 2);
+}
+
+int gatt_notify_humidity(uint16_t humidity_x100) {
+    // Humidity: 2 bytes uint16 in 0.01% units
+    uint8_t data[2] = {
+        humidity_x100 & 0xFF,
+        (humidity_x100 >> 8) & 0xFF
+    };
+    return gatt_send_notify(chr_handle_humidity, data, 2);
+}
+
+int gatt_notify_motor_status(uint8_t current_pos, uint8_t target_pos,
+                              uint8_t state, uint8_t error) {
+    // Motor Status: 4 bytes [current, target, state, error]
+    // States: 0x00=Idle, 0x01=Moving, 0x02=Homing, 0x03=Error
+    uint8_t data[4] = { current_pos, target_pos, state, error };
+    return gatt_send_notify(chr_handle_motor_status, data, 4);
+}
+
+int gatt_notify_lid_status(uint8_t is_open) {
+    // Lid Status: 1 byte (0=closed, 1=open)
+    return gatt_send_notify(chr_handle_lid_status, &is_open, 1);
+}
+
+int gatt_notify_pill_detection(uint16_t presence_bitmap) {
+    // Pill Detection: 2 bytes uint16 bitmap (bit N = slot N has pill)
+    uint8_t data[2] = {
+        presence_bitmap & 0xFF,
+        (presence_bitmap >> 8) & 0xFF
+    };
+    return gatt_send_notify(chr_handle_pill_detection, data, 2);
+}
