@@ -254,7 +254,205 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         },
     },
 
-    /* Task 2B: Services 7-12 go here */
+    // =========================================================================
+    // Service 7: Device Control Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_CONTROL),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_COMMAND),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
+                .val_handle = &chr_handle_control_command,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_STATUS),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_control_status,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_POSITION),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_position,
+            },
+            { 0 },
+        },
+    },
+
+    // =========================================================================
+    // Service 8: Extract Pill Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_EXTRACT),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_COMMAND),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
+                .val_handle = &chr_handle_extract_command,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_STATUS),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_extract_status,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_HISTORY),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SCHEDULE),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            },
+            { 0 },
+        },
+    },
+
+    // =========================================================================
+    // Service 9: Sub Drive Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_SUB_DRIVE),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_INFO),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_sub_drive_info,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_STATUS),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_sub_drive_status,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_PILL_COUNT),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_pill_count,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_MEDICATION_INFO),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ,
+            },
+            { 0 },
+        },
+    },
+
+    // =========================================================================
+    // Service 10: Notifications Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_NOTIF),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_notification,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION_CONFIG),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_ALERT_STATUS),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_alert_status,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_ACKNOWLEDGE),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE,
+            },
+            { 0 },
+        },
+    },
+
+    // =========================================================================
+    // Service 11: Offline Sync Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_OFFLINE_SYNC),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_CONTROL),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
+                .val_handle = &chr_handle_sync_control,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_DATA),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_sync_data,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_STATUS),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
+                .val_handle = &chr_handle_sync_status,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_LAST_SYNC_TIME),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ,
+            },
+            { 0 },
+        },
+    },
+
+    // =========================================================================
+    // Service 12: Sound File Service
+    // =========================================================================
+    {
+        .type = BLE_GATT_SVC_TYPE_PRIMARY,
+        .uuid = BQ_UUID128_DECLARE(SVC_UUID_SOUND),
+        .characteristics = (struct ble_gatt_chr_def[]) {
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONTROL),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
+                .val_handle = &chr_handle_sound_control,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_UPLOAD),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_WRITE_NO_RSP,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_LIST),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONFIG),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            },
+            {
+                .uuid = BQ_UUID128_DECLARE(CHR_UUID_VOLUME),
+                .access_cb = gatt_chr_access_stub,
+                .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
+            },
+            { 0 },
+        },
+    },
 
     { 0 }, // No more services
 };
