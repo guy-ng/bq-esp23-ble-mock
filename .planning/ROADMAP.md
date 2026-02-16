@@ -26,11 +26,11 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
   2. The scanner connects and enumerates all 11 services with correct UUIDs and ~45 characteristics with correct property flags
   3. Connection is stable (no random disconnects over 60 seconds), MTU negotiates to 247, and no pairing prompt appears
   4. Serial console prints connection, disconnection, and MTU negotiation events
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md -- ESP-IDF project setup, NimBLE init, GAP advertising as "BQ-Mock"
+- [ ] 01-02-PLAN.md -- All 12 GATT service/characteristic definitions (45 characteristics)
 
 ### Phase 2: Read Operations & Static Data
 **Goal**: Every readable characteristic returns valid binary data that a BLE scanner can display and that matches the protocol spec byte layouts exactly
