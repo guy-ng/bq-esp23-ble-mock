@@ -294,8 +294,25 @@ static int gatt_chr_access_extract(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Extract: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Extract Command and Schedule writes
-        return 0;
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_SCHEDULE) {
+                if (len != 84) {  // 14 entries x 6 bytes
+                    ESP_LOGW(TAG, "Extract: Schedule invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[84];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_schedule, buf, 84);
+                log_write_request("Schedule", uuid16, buf, len);
+                return 0;
+            }
+        }
+        return 0;  // Accept other writes silently (commands - Plan 03-02)
     }
     return 0;
 }
@@ -349,8 +366,25 @@ static int gatt_chr_access_notif(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Notifications: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Config and Acknowledge writes
-        return 0;
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_NOTIFICATION_CONFIG) {
+                if (len != 5) {
+                    ESP_LOGW(TAG, "Notifications: Config invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[5];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_notification_config, buf, 5);
+                log_write_request("Notification Config", uuid16, buf, len);
+                return 0;
+            }
+        }
+        return 0;  // Accept other writes silently (Acknowledge command - Plan 03-02)
     }
     return 0;
 }
@@ -404,8 +438,35 @@ static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Sound: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Control, Upload, Config, and Volume writes
-        return 0;
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_SOUND_CONFIG) {
+                if (len != 5) {
+                    ESP_LOGW(TAG, "Sound: Config invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[5];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_sound_config, buf, 5);
+                log_write_request("Sound Config", uuid16, buf, len);
+                return 0;
+            } else if (uuid16 == CHR_UUID_VOLUME) {
+                if (len != 2) {
+                    ESP_LOGW(TAG, "Sound: Volume invalid len %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[2];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                memcpy(mock_data_volume, buf, 2);
+                log_write_request("Volume", uuid16, buf, len);
+                return 0;
+            }
+        }
+        return 0;  // Accept other writes silently (Control, Upload commands - Plan 03-02)
     }
     return 0;
 }

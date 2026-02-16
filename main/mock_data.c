@@ -178,7 +178,7 @@ const size_t mock_data_extract_history_len = 80;
 
 // Schedule: 14 entries x 6 bytes = 84 bytes
 // Each entry: day_mask, hour, minute, position, enabled, reserved
-const uint8_t mock_data_schedule[] = {
+uint8_t mock_data_schedule[] = {
     // Entry 0: Daily 08:00 slot 0 (enabled)
     0x7F,  // day_mask = 0x7F (all 7 days)
     0x08,  // hour = 8

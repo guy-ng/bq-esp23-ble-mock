@@ -88,7 +88,7 @@ extern const size_t mock_data_extract_status_len;
 extern const uint8_t mock_data_extract_history[];
 extern const size_t mock_data_extract_history_len;
 
-extern const uint8_t mock_data_schedule[];
+extern uint8_t mock_data_schedule[];  // mutable - Phase 3 writable
 extern const size_t mock_data_schedule_len;
 
 // =============================================================================
