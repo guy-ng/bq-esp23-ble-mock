@@ -25,22 +25,120 @@ static const char *TAG = "MOCK_ENGINE";
 #define HUMIDITY_MAX 6000   // 60.00%
 #define HUMIDITY_STEP 50    // 0.50% max change per tick
 
+// Extraction state machine timing (milliseconds)
+#define EXTRACT_ROTATE_MS 1500    // 1.5 seconds rotating
+#define EXTRACT_EXTRACT_MS 2000   // 2 seconds extracting
+#define EXTRACT_VERIFY_MS 1000    // 1 second verifying
+
 // Task handles
 static TaskHandle_t battery_task_handle = NULL;
 static TaskHandle_t sensor_task_handle = NULL;
+static TaskHandle_t extraction_task_handle = NULL;
 
 // Engine running state
 static bool engine_running = false;
 
+// Extraction state machine state
+static volatile uint8_t extraction_current_state = EXTRACT_STATE_IDLE;
+static volatile uint8_t extraction_target_position = 0;
+
 // Forward declarations
 static void battery_drain_task(void *param);
 static void sensor_drift_task(void *param);
+static void extraction_state_machine_task(void *param);
+
+// =============================================================================
+// EXTRACTION STATE MACHINE
+// =============================================================================
+
+static void send_extract_status(uint8_t state, uint8_t current_pos, uint8_t target_pos, uint8_t error) {
+    uint8_t status[4] = {state, current_pos, target_pos, error};
+    gatt_send_notify(gatt_get_handle_extract_status(), status, 4);
+    ESP_LOGI(TAG, "Extract status: state=%d pos=%d/%d err=%d", state, current_pos, target_pos, error);
+}
+
+static void extraction_state_machine_task(void *param) {
+    uint8_t target = extraction_target_position;
+    ESP_LOGI(TAG, "Extraction state machine started for position %d", target);
+
+    // State 1: Rotating (1.5s)
+    extraction_current_state = EXTRACT_STATE_ROTATING;
+    send_extract_status(EXTRACT_STATE_ROTATING, 0, target, 0);
+    vTaskDelay(pdMS_TO_TICKS(EXTRACT_ROTATE_MS));
+
+    // State 2: Extracting (2s)
+    extraction_current_state = EXTRACT_STATE_EXTRACTING;
+    send_extract_status(EXTRACT_STATE_EXTRACTING, target, target, 0);
+    vTaskDelay(pdMS_TO_TICKS(EXTRACT_EXTRACT_MS));
+
+    // State 3: Verifying (1s)
+    extraction_current_state = EXTRACT_STATE_VERIFYING;
+    send_extract_status(EXTRACT_STATE_VERIFYING, target, target, 0);
+    vTaskDelay(pdMS_TO_TICKS(EXTRACT_VERIFY_MS));
+
+    // State 4: Complete or Failed (~10% failure rate)
+    uint32_t rand = esp_random() % 100;
+    if (rand < 10) {
+        // Failure (10% chance)
+        extraction_current_state = EXTRACT_STATE_FAILED;
+        send_extract_status(EXTRACT_STATE_FAILED, target, target, 0x01); // Error: mechanical
+    } else {
+        // Success (90% chance)
+        extraction_current_state = EXTRACT_STATE_COMPLETE;
+        send_extract_status(EXTRACT_STATE_COMPLETE, target, target, 0);
+    }
+
+    // Brief delay then return to idle
+    vTaskDelay(pdMS_TO_TICKS(500));
+    extraction_current_state = EXTRACT_STATE_IDLE;
+
+    // Clean up task
+    extraction_task_handle = NULL;
+    vTaskDelete(NULL);
+}
+
+void mock_engine_start_extraction(uint8_t target_position) {
+    if (extraction_current_state != EXTRACT_STATE_IDLE) {
+        ESP_LOGW(TAG, "Extraction already in progress (state=%d)", extraction_current_state);
+        return;
+    }
+
+    extraction_target_position = target_position;
+    extraction_current_state = EXTRACT_STATE_ROTATING;
+
+    BaseType_t result = xTaskCreate(
+        extraction_state_machine_task,
+        "extract_sm",
+        2048,
+        NULL,
+        6,  // Higher priority than sensor tasks
+        &extraction_task_handle
+    );
+
+    if (result != pdPASS) {
+        ESP_LOGE(TAG, "Failed to create extraction state machine task");
+        extraction_current_state = EXTRACT_STATE_IDLE;
+        extraction_task_handle = NULL;
+    } else {
+        ESP_LOGI(TAG, "Starting extraction to position %d", target_position);
+    }
+}
+
+uint8_t mock_engine_get_extraction_state(void) {
+    return extraction_current_state;
+}
+
+// =============================================================================
+// MOCK ENGINE LIFECYCLE
+// =============================================================================
 
 void mock_engine_init(void) {
     ESP_LOGI(TAG, "Initializing mock engine");
     engine_running = false;
     battery_task_handle = NULL;
     sensor_task_handle = NULL;
+    extraction_task_handle = NULL;
+    extraction_current_state = EXTRACT_STATE_IDLE;
 }
 
 void mock_engine_start(void) {
