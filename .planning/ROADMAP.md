@@ -104,10 +104,10 @@ Plans:
   1. Writing an extract command triggers state transitions (Idle -> Rotating -> Extracting -> Verifying -> Complete) visible via Extract Status notifications
   2. The full extraction sequence takes 5-10 seconds with distinct timing per state; the app sees each transition as a separate notification
   3. Extraction can result in success or failure; failure triggers appropriate error state notification
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 06-01: TBD
+- [ ] 06-01-PLAN.md -- FreeRTOS extraction state machine with timed transitions (Rotating 1.5s, Extracting 2s, Verifying 1s)
 
 ### Phase 7: Offline Sync Simulation
 **Goal**: Sync service generates plausible event history (past extractions, telemetry snapshots, state changes) and streams it to the client on demand
@@ -145,6 +145,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 3. Write Operations & Command Handling | 2/2 | Complete | 2026-02-17 |
 | 4. Notifications & Subscriptions | 4/4 | Complete | 2026-02-17 |
 | 5. Dynamic Mock Data Engine | 2/2 | Complete | 2026-02-17 |
-| 6. State Machine Simulation | 0/1 | Not started | - |
+| 6. State Machine Simulation | 0/1 | Planned | - |
 | 7. Offline Sync Simulation | 0/1 | Not started | - |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
