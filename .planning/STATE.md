@@ -5,32 +5,33 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 1 - Core GATT Server Skeleton
+**Current focus:** Phase 2 - Read Operations (Static Data)
 
 ## Current Position
 
-Phase: 1 of 8 (Core GATT Server Skeleton)
-Plan: 2 of 2 in current phase
-Status: Phase Complete
-Last activity: 2026-02-16 -- Completed Plan 01-02: GATT Service Registration
+Phase: 2 of 8 (Read Operations - Static Data)
+Plan: 1 of 2 in current phase
+Status: In Progress
+Last activity: 2026-02-16 -- Completed Plan 02-01: Mock Data Module
 
-Progress: [█░░░░░░░░░] 12% (2/16 plans complete)
+Progress: [██░░░░░░░░] 19% (3/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 4.5 min
-- Total execution time: 0.15 hours
+- Total plans completed: 3
+- Average duration: 4.7 min
+- Total execution time: 0.23 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01 | 2 | 9 min | 4.5 min |
+| 02 | 1 | 5 min | 5.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 4m, 5m
+- Last 5 plans: 4m, 5m, 5m
 - Trend: Steady
 
 *Updated after each plan completion*
@@ -41,6 +42,7 @@ Progress: [█░░░░░░░░░] 12% (2/16 plans complete)
 |------|----------|-------|-------|
 | Phase 01 P01 | 4 min | 2 | 9 |
 | Phase 01 P02 | 5 min | 3 | 2 |
+| Phase 02 P01 | 5 min | 2 | 3 |
 
 ## Accumulated Context
 
@@ -56,6 +58,10 @@ Recent decisions affecting current work:
 - [01-01]: Created stub gatt_svr.c with empty service array - Plan 01-02 will populate with all 11 services
 - [Phase 01-02]: BQ_UUID128_DECLARE helper macro converts 16-bit short codes to little-endian 128-bit UUIDs
 - [Phase 01-02]: All 45 characteristics use stub callbacks - Phase 2 will implement real handlers
+- [Phase 02-01]: Separate mock data into dedicated module for clean isolation from GATT callbacks
+- [Phase 02-01]: Mark Time Sync, Notification Config, Sound Config, and Volume arrays as mutable (no const) since Phase 3 will write to them
+- [Phase 02-01]: DIS strings use char* (not uint8_t[]) for natural C string handling
+- [Phase 02-01]: mock_data_init() initializes current time from system clock with fallback to hardcoded epoch
 
 ### Pending Todos
 
@@ -69,5 +75,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed Phase 01 Plan 02 (GATT Service Registration). Phase 1 complete - ready for Phase 2 (Read Characteristics).
+Stopped at: Completed Phase 02 Plan 01 (Mock Data Module). Ready for Plan 02-02 (Read Characteristic Callbacks).
 Resume file: None
