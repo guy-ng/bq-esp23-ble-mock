@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-16)
 ## Current Position
 
 Phase: 4 of 8 (Notifications & Subscriptions)
-Plan: 3 of 4 in current phase
+Plan: 4 of 4 in current phase
 Status: Complete
-Last activity: 2026-02-16 -- Completed Plan 04-03: Event-Triggered Notifications
+Last activity: 2026-02-17 -- Completed Plan 04-04: Write-Triggered Notifications & Sensor Helpers
 
-Progress: [██████░░░░] 56% (9/16 plans complete)
+Progress: [██████░░░░] 63% (10/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
-- Average duration: 4.6 min
-- Total execution time: 0.68 hours
+- Total plans completed: 10
+- Average duration: 4.8 min
+- Total execution time: 0.80 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [██████░░░░] 56% (9/16 plans complete)
 | 01 | 2 | 9 min | 4.5 min |
 | 02 | 2 | 17 min | 8.5 min |
 | 03 | 2 | 7 min | 3.5 min |
-| 04 | 3 | 10 min | 3.3 min |
+| 04 | 4 | 18 min | 4.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 4m, 3m, 3m, 4m
-- Trend: Excellent (Phase 4 progressing, consistent fast execution)
+- Last 5 plans: 3m, 3m, 4m, 8m
+- Trend: Excellent (Phase 4 complete, consistent fast execution)
 
 *Updated after each plan completion*
 
@@ -51,6 +51,7 @@ Progress: [██████░░░░] 56% (9/16 plans complete)
 | Phase 04 P01 | 3 min | 3 | 4 |
 | Phase 04 P02 | 3 min | 3 | 1 |
 | Phase 04 P03 | 4 min | 3 | 4 |
+| Phase 04 P04 | 8 min | 3 | 2 |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - [Phase 04-03]: OTA service mock always accepts commands for simplified testing flow
 - [Phase 04-03]: Battery level made mutable with separate value variable for Phase 5 dynamic updates
 - [Phase 04-03]: Notification helpers (gatt_notify_battery_level, gatt_notify_mock_event) provide clean API for Phase 5 background tasks
+- [Phase 04-04]: Status notifications sent in addition to command indications to separate acknowledgment from state updates
+- [Phase 04-04]: Mock instant state transitions (Extract Rotating→Complete) demonstrate notification flow for testing
+- [Phase 04-04]: All 6 sensor notification helpers created for Phase 5 dynamic mock engine integration
 
 ### Pending Todos
 
@@ -96,6 +100,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-16
-Stopped at: Completed Phase 04 Plan 03 (Event-Triggered Notifications). Ready for Phase 04 Plan 04 (final plan in phase).
+Last session: 2026-02-17
+Stopped at: Completed Phase 04 Plan 04 (Write-Triggered Notifications & Sensor Helpers). Phase 4 complete. Ready for Phase 05.
 Resume file: None
