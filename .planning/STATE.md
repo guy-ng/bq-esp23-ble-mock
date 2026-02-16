@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-02-16)
 ## Current Position
 
 Phase: 1 of 8 (Core GATT Server Skeleton)
-Plan: 1 of 2 in current phase
-Status: Executing
-Last activity: 2026-02-16 -- Completed Plan 01-01: Core GATT Server Skeleton
+Plan: 2 of 2 in current phase
+Status: Phase Complete
+Last activity: 2026-02-16 -- Completed Plan 01-02: GATT Service Registration
 
-Progress: [█░░░░░░░░░] 6% (1/16 plans complete)
+Progress: [█░░░░░░░░░] 12% (2/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 4 min
-- Total execution time: 0.07 hours
+- Total plans completed: 2
+- Average duration: 4.5 min
+- Total execution time: 0.15 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01 | 1 | 4 min | 4 min |
+| 01 | 2 | 9 min | 4.5 min |
 
 **Recent Trend:**
-- Last 5 plans: 4m
-- Trend: Starting
+- Last 5 plans: 4m, 5m
+- Trend: Steady
 
 *Updated after each plan completion*
 
@@ -40,6 +40,7 @@ Progress: [█░░░░░░░░░] 6% (1/16 plans complete)
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 4 min | 2 | 9 |
+| Phase 01 P02 | 5 min | 3 | 2 |
 
 ## Accumulated Context
 
@@ -53,6 +54,8 @@ Recent decisions affecting current work:
 - [01-01]: Split BLE advertisement data (flags + 16-bit DIS) and scan response (name + 128-bit OTA/Control UUIDs) to fit 31-byte limit
 - [01-01]: Set MTU to 247 via both sdkconfig and API for consistency
 - [01-01]: Created stub gatt_svr.c with empty service array - Plan 01-02 will populate with all 11 services
+- [Phase 01-02]: BQ_UUID128_DECLARE helper macro converts 16-bit short codes to little-endian 128-bit UUIDs
+- [Phase 01-02]: All 45 characteristics use stub callbacks - Phase 2 will implement real handlers
 
 ### Pending Todos
 
@@ -66,5 +69,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-16
-Stopped at: Completed Plan 01-01 (Core GATT Server Skeleton). Ready for Plan 01-02 (Service Registration).
+Stopped at: Completed Phase 01 Plan 02 (GATT Service Registration). Phase 1 complete - ready for Phase 2 (Read Characteristics).
 Resume file: None
