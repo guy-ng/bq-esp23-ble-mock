@@ -204,7 +204,25 @@ static int gatt_chr_access_terminal(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Terminal: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Terminal RX writes
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_TERMINAL_RX) {
+                if (len > 200) {
+                    ESP_LOGW(TAG, "Terminal: RX too long %d", len);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[201];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                buf[len] = '\0';  // Null-terminate for logging
+                log_write_request("Terminal RX", uuid16, buf, len);
+                ESP_LOGI(TAG, "Terminal command: %s", (char*)buf);
+                return 0;  // Command accepted, response via TX in Phase 4
+            }
+        }
         return 0;
     }
     return 0;
@@ -265,7 +283,36 @@ static int gatt_chr_access_control(uint16_t conn_handle, uint16_t attr_handle,
         ESP_LOGW(TAG, "Control: Unknown characteristic UUID");
         return BLE_ATT_ERR_UNLIKELY;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        // Phase 3 will implement Control Command and Position writes
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_CONTROL_COMMAND) {
+                if (len < 1 || len > 2) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[2];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                log_write_request("Control Command", uuid16, buf, len);
+                // Commands: 0x01=Home, 0x02=Rotate, 0x03=Extract, 0x04=Stop, 0x05=Calibrate
+                ESP_LOGI(TAG, "Control command: 0x%02X", buf[0]);
+                return 0;  // Indicate response in Phase 4
+            } else if (uuid16 == CHR_UUID_POSITION) {
+                if (len != 1) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[1];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                if (buf[0] > 11) {
+                    ESP_LOGW(TAG, "Control: Position out of range %d", buf[0]);
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                log_write_request("Position", uuid16, buf, len);
+                return 0;
+            }
+        }
         return 0;
     }
     return 0;
@@ -310,9 +357,20 @@ static int gatt_chr_access_extract(uint16_t conn_handle, uint16_t attr_handle,
                 memcpy(mock_data_schedule, buf, 84);
                 log_write_request("Schedule", uuid16, buf, len);
                 return 0;
+            } else if (uuid16 == CHR_UUID_EXTRACT_COMMAND) {
+                if (len != 3) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[3];
+                os_mbuf_copydata(ctxt->om, 0, len, buf);
+                log_write_request("Extract Command", uuid16, buf, len);
+                // buf[0]=cmd_type, buf[1]=position, buf[2]=confirmation (0x5A)
+                ESP_LOGI(TAG, "Extract command: type=0x%02X pos=%d confirm=0x%02X",
+                         buf[0], buf[1], buf[2]);
+                return 0;  // Indicate response in Phase 4
             }
         }
-        return 0;  // Accept other writes silently (commands - Plan 03-02)
+        return 0;
     }
     return 0;
 }
