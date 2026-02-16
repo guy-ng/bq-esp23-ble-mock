@@ -449,6 +449,38 @@ static int gatt_chr_access_extract(uint16_t conn_handle, uint16_t attr_handle,
                 // buf[0]=cmd_type, buf[1]=position, buf[2]=confirmation (0x5A)
                 ESP_LOGI(TAG, "Extract command: type=0x%02X pos=%d confirm=0x%02X",
                          buf[0], buf[1], buf[2]);
+
+                // Validate confirmation byte and send Extract Status notifications
+                uint8_t result = (buf[2] == 0x5A) ? 0x00 : 0x01;  // 0x00=accepted, 0x01=rejected
+
+                // Send Extract Status notification showing state transition
+                // Format per EXTR-02: [state, current_pos, target_pos, error_code]
+                // States: 0x00=Idle, 0x01=Rotating, 0x02=Extracting, 0x03=Verifying, 0x04=Complete, 0x05=Failed
+                uint8_t status[4];
+                if (result == 0x00) {  // Command accepted
+                    // Simulate state progression: Rotating -> Complete
+                    // First notify: Rotating to position
+                    status[0] = 0x01;  // Rotating
+                    status[1] = 0x00;  // Current position (start)
+                    status[2] = buf[1]; // Target position
+                    status[3] = 0x00;  // No error
+                    gatt_send_notify(chr_handle_extract_status, status, 4);
+
+                    // Second notify: Complete (mock instant completion)
+                    status[0] = 0x04;  // Complete (success)
+                    status[1] = buf[1]; // Current = target
+                    status[2] = buf[1]; // Target position
+                    status[3] = 0x00;  // No error
+                    gatt_send_notify(chr_handle_extract_status, status, 4);
+                } else {
+                    // Command rejected - notify Failed state
+                    status[0] = 0x05;  // Failed
+                    status[1] = 0x00;
+                    status[2] = buf[1];
+                    status[3] = 0x01;  // Error: invalid confirmation
+                    gatt_send_notify(chr_handle_extract_status, status, 4);
+                }
+
                 return 0;  // Indicate response in Phase 4
             }
         }
