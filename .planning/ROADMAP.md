@@ -116,10 +116,10 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Writing Sync Start triggers generation of mock event history records (extractions, temperature readings, state changes) with plausible timestamps
   2. Generated records stream to the client via Sync Data notifications with progress updates via Sync Status
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 07-01: TBD
+- [ ] 07-01-PLAN.md -- Sync state machine with mock event generation (extractions, telemetry, state changes) and streaming via Sync Data/Status notifications
 
 ### Phase 8: LED Indicators & Polish
 **Goal**: LED provides visual connection status and all debug logging is comprehensive -- the device is a complete, polished development tool
