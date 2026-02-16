@@ -118,9 +118,14 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
 
     case BLE_GAP_EVENT_SUBSCRIBE:
         // Client subscribed/unsubscribed to notifications/indications
-        ESP_LOGI(TAG, "Subscribe (handle=%d, attr_handle=%d, notify=%d, indicate=%d)",
-                 event->subscribe.conn_handle, event->subscribe.attr_handle,
-                 event->subscribe.cur_notify, event->subscribe.cur_indicate);
+        if (event->subscribe.cur_notify || event->subscribe.cur_indicate) {
+            ESP_LOGI(TAG, "Subscribed: attr_handle=0x%04X (notify=%d, indicate=%d)",
+                     event->subscribe.attr_handle,
+                     event->subscribe.cur_notify, event->subscribe.cur_indicate);
+        } else {
+            ESP_LOGI(TAG, "Unsubscribed: attr_handle=0x%04X",
+                     event->subscribe.attr_handle);
+        }
         break;
 
     case BLE_GAP_EVENT_ADV_COMPLETE:
