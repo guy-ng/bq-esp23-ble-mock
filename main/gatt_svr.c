@@ -3,6 +3,7 @@
 #include "gatt_svr.h"
 #include "gatt_defs.h"
 #include "mock_data.h"
+#include "ble_gap.h"
 #include "esp_log.h"
 #include <string.h>
 
@@ -49,6 +50,68 @@ static int gatt_read_data(struct ble_gatt_access_ctxt *ctxt,
         log_read_response(chr_name, uuid_short, data, len);
     }
     return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+}
+
+// =============================================================================
+// NOTIFICATION/INDICATION HELPERS
+// =============================================================================
+
+static void log_notify_data(const char *chr_name, uint16_t uuid_short,
+                            const uint8_t *data, size_t len) {
+    char hex_buf[128];
+    int pos = 0;
+    for (size_t i = 0; i < len && pos < sizeof(hex_buf) - 4; i++) {
+        pos += snprintf(hex_buf + pos, sizeof(hex_buf) - pos,
+                       "%s%02X", i > 0 ? " " : "", data[i]);
+    }
+    ESP_LOGI(TAG, "NOTIFY 0x%04X (%s): [%s] (%d bytes)",
+             uuid_short, chr_name, hex_buf, (int)len);
+}
+
+int gatt_send_notify(uint16_t attr_handle, const uint8_t *data, size_t len) {
+    uint16_t conn_handle = bq_ble_get_conn_handle();
+    if (conn_handle == BLE_HS_CONN_HANDLE_NONE) {
+        ESP_LOGW(TAG, "Cannot notify: no connection");
+        return -1;
+    }
+
+    struct os_mbuf *om = ble_hs_mbuf_from_flat(data, len);
+    if (om == NULL) {
+        ESP_LOGE(TAG, "Cannot notify: mbuf alloc failed");
+        return -1;
+    }
+
+    int rc = ble_gatts_notify_custom(conn_handle, attr_handle, om);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "Notify failed: %d", rc);
+        return rc;
+    }
+
+    ESP_LOGI(TAG, "NOTIFY attr=0x%04X, %d bytes", attr_handle, (int)len);
+    return 0;
+}
+
+int gatt_send_indicate(uint16_t attr_handle, const uint8_t *data, size_t len) {
+    uint16_t conn_handle = bq_ble_get_conn_handle();
+    if (conn_handle == BLE_HS_CONN_HANDLE_NONE) {
+        ESP_LOGW(TAG, "Cannot indicate: no connection");
+        return -1;
+    }
+
+    struct os_mbuf *om = ble_hs_mbuf_from_flat(data, len);
+    if (om == NULL) {
+        ESP_LOGE(TAG, "Cannot indicate: mbuf alloc failed");
+        return -1;
+    }
+
+    int rc = ble_gatts_indicate_custom(conn_handle, attr_handle, om);
+    if (rc != 0) {
+        ESP_LOGE(TAG, "Indicate failed: %d", rc);
+        return rc;
+    }
+
+    ESP_LOGI(TAG, "INDICATE attr=0x%04X, %d bytes", attr_handle, (int)len);
+    return 0;
 }
 
 // =============================================================================
@@ -1052,4 +1115,48 @@ int gatt_svr_init(void) {
 
     ESP_LOGI(TAG, "GATT server initialized: 12 services, 45 characteristics");
     return 0;
+}
+
+// =============================================================================
+// CHARACTERISTIC HANDLE GETTERS (for notifications/indications)
+// =============================================================================
+
+uint16_t gatt_get_handle_battery_level(void) {
+    return chr_handle_battery_level;
+}
+
+uint16_t gatt_get_handle_terminal_tx(void) {
+    return chr_handle_terminal_tx;
+}
+
+uint16_t gatt_get_handle_terminal_status(void) {
+    return chr_handle_terminal_status;
+}
+
+uint16_t gatt_get_handle_control_command(void) {
+    return chr_handle_control_command;
+}
+
+uint16_t gatt_get_handle_control_status(void) {
+    return chr_handle_control_status;
+}
+
+uint16_t gatt_get_handle_extract_command(void) {
+    return chr_handle_extract_command;
+}
+
+uint16_t gatt_get_handle_extract_status(void) {
+    return chr_handle_extract_status;
+}
+
+uint16_t gatt_get_handle_sync_control(void) {
+    return chr_handle_sync_control;
+}
+
+uint16_t gatt_get_handle_sync_status(void) {
+    return chr_handle_sync_status;
+}
+
+uint16_t gatt_get_handle_sound_control(void) {
+    return chr_handle_sound_control;
 }
