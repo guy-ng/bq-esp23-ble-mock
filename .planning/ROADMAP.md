@@ -42,11 +42,11 @@ Plans:
   3. Reading Sub Drive characteristics returns valid cartridge info (26 bytes), status, pill counts (13 bytes), and medication info (53 bytes)
   4. Reading Extract History returns up to 10 mock records in 8-byte format; Schedule, Sync Status, Sound List, Alert Status, and Control Status all return valid payloads
   5. Serial console logs every read operation with the characteristic UUID and hex dump of returned data
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
+- [ ] 02-01-PLAN.md -- Mock data module with all static byte arrays for every readable characteristic
+- [ ] 02-02-PLAN.md -- Per-service GATT read callbacks replacing stubs, debug hex dump logging
 
 ### Phase 3: Write Operations & Command Handling
 **Goal**: All writable characteristics accept data, validate formats, and update internal state -- the app team can send commands and configure the mock device
@@ -138,7 +138,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core GATT Server Skeleton | 2/2 | ✓ Complete | 2026-02-16 |
+| 1. Core GATT Server Skeleton | 2/2 | Complete | 2026-02-16 |
 | 2. Read Operations & Static Data | 0/2 | Not started | - |
 | 3. Write Operations & Command Handling | 0/2 | Not started | - |
 | 4. Notifications & Subscriptions | 0/3 | Not started | - |
