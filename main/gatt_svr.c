@@ -686,7 +686,15 @@ static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
                 log_write_request("Sound Control", uuid16, buf, len);
                 // Commands: 0x01=Play, 0x02=Stop, 0x03=Upload Start, 0x04=Upload End, 0x05=Delete
                 ESP_LOGI(TAG, "Sound command: 0x%02X", buf[0]);
-                return 0;  // Indicate response in Phase 4
+
+                // Send Indicate response: [cmd_code, result]
+                uint8_t response[2] = {
+                    buf[0],     // Echo command code
+                    0x00        // Result: Success
+                };
+                gatt_send_indicate(chr_handle_sound_control, response, 2);
+
+                return 0;
             } else if (uuid16 == CHR_UUID_SOUND_UPLOAD) {
                 // Write-without-response for streaming audio data
                 // Packet: bytes 0-1 = sequence (uint16 LE), bytes 2-N = PCM data
