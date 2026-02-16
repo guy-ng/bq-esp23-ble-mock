@@ -2,18 +2,360 @@
 #include "services/gatt/ble_svc_gatt.h"
 #include "gatt_svr.h"
 #include "gatt_defs.h"
+#include "mock_data.h"
 #include "esp_log.h"
+#include <string.h>
 
 static const char *TAG = "GATT";
 
 // =============================================================================
-// STUB CALLBACK (Phase 2+ will implement real handlers)
+// DEBUG LOGGING HELPER
+// =============================================================================
+
+static void log_read_response(const char *chr_name, uint16_t uuid_short,
+                               const uint8_t *data, size_t len) {
+    // Log format: "READ 0x2A24 (Model Number): [42 51 2D 31 30 30 30] (7 bytes)"
+    char hex_buf[128];  // Enough for 40+ bytes as hex
+    int pos = 0;
+    for (size_t i = 0; i < len && pos < sizeof(hex_buf) - 4; i++) {
+        pos += snprintf(hex_buf + pos, sizeof(hex_buf) - pos,
+                       "%s%02X", i > 0 ? " " : "", data[i]);
+    }
+    ESP_LOGI(TAG, "READ 0x%04X (%s): [%s] (%d bytes)",
+             uuid_short, chr_name, hex_buf, (int)len);
+}
+
+// =============================================================================
+// READ DATA HELPER
+// =============================================================================
+
+static int gatt_read_data(struct ble_gatt_access_ctxt *ctxt,
+                          const uint8_t *data, size_t len,
+                          const char *chr_name, uint16_t uuid_short) {
+    int rc = os_mbuf_append(ctxt->om, data, len);
+    if (rc == 0) {
+        log_read_response(chr_name, uuid_short, data, len);
+    }
+    return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+}
+
+// =============================================================================
+// STUB CALLBACK (for OTA service - no readable characteristics)
 // =============================================================================
 
 static int gatt_chr_access_stub(uint16_t conn_handle, uint16_t attr_handle,
                                 struct ble_gatt_access_ctxt *ctxt, void *arg) {
-    // Phase 2+ will implement real read/write handlers
-    // For now, reads return empty, writes are accepted silently
+    // OTA service: write-only + notify characteristics
+    return 0;
+}
+
+// =============================================================================
+// PER-SERVICE ACCESS CALLBACKS
+// =============================================================================
+
+// Service 1: Device Information Service (DIS)
+static int gatt_chr_access_dis(uint16_t conn_handle, uint16_t attr_handle,
+                                struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_16) {
+            uint16_t uuid16 = BLE_UUID16(uuid)->value;
+
+            if (uuid16 == CHR_UUID_MODEL_NUMBER) {
+                return gatt_read_data(ctxt, (const uint8_t *)mock_data_dis_model_number,
+                                     mock_data_dis_model_number_len, "Model Number", uuid16);
+            } else if (uuid16 == CHR_UUID_SERIAL_NUMBER) {
+                return gatt_read_data(ctxt, (const uint8_t *)mock_data_dis_serial_number,
+                                     mock_data_dis_serial_number_len, "Serial Number", uuid16);
+            } else if (uuid16 == CHR_UUID_FW_REVISION) {
+                return gatt_read_data(ctxt, (const uint8_t *)mock_data_dis_fw_revision,
+                                     mock_data_dis_fw_revision_len, "FW Revision", uuid16);
+            } else if (uuid16 == CHR_UUID_HW_REVISION) {
+                return gatt_read_data(ctxt, (const uint8_t *)mock_data_dis_hw_revision,
+                                     mock_data_dis_hw_revision_len, "HW Revision", uuid16);
+            } else if (uuid16 == CHR_UUID_MANUFACTURER) {
+                return gatt_read_data(ctxt, (const uint8_t *)mock_data_dis_manufacturer,
+                                     mock_data_dis_manufacturer_len, "Manufacturer", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "DIS: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+    return 0;
+}
+
+// Service 2: Battery Service
+static int gatt_chr_access_battery(uint16_t conn_handle, uint16_t attr_handle,
+                                    struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_16) {
+            uint16_t uuid16 = BLE_UUID16(uuid)->value;
+            if (uuid16 == CHR_UUID_BATTERY_LEVEL) {
+                return gatt_read_data(ctxt, mock_data_battery_level,
+                                     mock_data_battery_level_len, "Battery Level", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Battery: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+    return 0;
+}
+
+// Service 4: Time Sync Service
+static int gatt_chr_access_time_sync(uint16_t conn_handle, uint16_t attr_handle,
+                                      struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        // Extract 16-bit UUID from 128-bit custom UUID
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            // Bytes 12-13 contain the short UUID in little-endian
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_CURRENT_TIME) {
+                return gatt_read_data(ctxt, mock_data_time_current_time, 4,
+                                     "Current Time", uuid16);
+            } else if (uuid16 == CHR_UUID_TIME_ZONE) {
+                return gatt_read_data(ctxt, mock_data_time_zone, 1,
+                                     "Time Zone", uuid16);
+            } else if (uuid16 == CHR_UUID_DST_OFFSET) {
+                return gatt_read_data(ctxt, mock_data_time_dst_offset, 1,
+                                     "DST Offset", uuid16);
+            } else if (uuid16 == CHR_UUID_LAST_SYNC) {
+                return gatt_read_data(ctxt, mock_data_time_last_sync, 4,
+                                     "Last Sync Time", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Time Sync: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 5: Terminal Command Service
+static int gatt_chr_access_terminal(uint16_t conn_handle, uint16_t attr_handle,
+                                     struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_TERMINAL_STATUS) {
+                return gatt_read_data(ctxt, mock_data_terminal_status,
+                                     mock_data_terminal_status_len, "Terminal Status", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Terminal: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Terminal RX writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 6: Device Sensors Service
+static int gatt_chr_access_sensors(uint16_t conn_handle, uint16_t attr_handle,
+                                    struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_SENSOR_STATUS) {
+                return gatt_read_data(ctxt, mock_data_sensor_status,
+                                     mock_data_sensor_status_len, "Sensor Status", uuid16);
+            } else if (uuid16 == CHR_UUID_TEMPERATURE) {
+                return gatt_read_data(ctxt, mock_data_temperature,
+                                     mock_data_temperature_len, "Temperature", uuid16);
+            } else if (uuid16 == CHR_UUID_HUMIDITY) {
+                return gatt_read_data(ctxt, mock_data_humidity,
+                                     mock_data_humidity_len, "Humidity", uuid16);
+            } else if (uuid16 == CHR_UUID_MOTOR_STATUS) {
+                return gatt_read_data(ctxt, mock_data_motor_status,
+                                     mock_data_motor_status_len, "Motor Status", uuid16);
+            } else if (uuid16 == CHR_UUID_LID_STATUS) {
+                return gatt_read_data(ctxt, mock_data_lid_status,
+                                     mock_data_lid_status_len, "Lid Status", uuid16);
+            } else if (uuid16 == CHR_UUID_PILL_DETECTION) {
+                return gatt_read_data(ctxt, mock_data_pill_detection,
+                                     mock_data_pill_detection_len, "Pill Detection", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Sensors: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+    return 0;
+}
+
+// Service 7: Device Control Service
+static int gatt_chr_access_control(uint16_t conn_handle, uint16_t attr_handle,
+                                    struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_CONTROL_STATUS) {
+                return gatt_read_data(ctxt, mock_data_control_status,
+                                     mock_data_control_status_len, "Control Status", uuid16);
+            } else if (uuid16 == CHR_UUID_POSITION) {
+                return gatt_read_data(ctxt, mock_data_position,
+                                     mock_data_position_len, "Position", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Control: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Control Command and Position writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 8: Extract Pill Service
+static int gatt_chr_access_extract(uint16_t conn_handle, uint16_t attr_handle,
+                                    struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_EXTRACT_STATUS) {
+                return gatt_read_data(ctxt, mock_data_extract_status,
+                                     mock_data_extract_status_len, "Extract Status", uuid16);
+            } else if (uuid16 == CHR_UUID_EXTRACT_HISTORY) {
+                return gatt_read_data(ctxt, mock_data_extract_history,
+                                     mock_data_extract_history_len, "Extract History", uuid16);
+            } else if (uuid16 == CHR_UUID_SCHEDULE) {
+                return gatt_read_data(ctxt, mock_data_schedule,
+                                     mock_data_schedule_len, "Schedule", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Extract: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Extract Command and Schedule writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 9: Sub Drive Service
+static int gatt_chr_access_sub_drive(uint16_t conn_handle, uint16_t attr_handle,
+                                      struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_SUB_DRIVE_INFO) {
+                return gatt_read_data(ctxt, mock_data_sub_drive_info,
+                                     mock_data_sub_drive_info_len, "Sub Drive Info", uuid16);
+            } else if (uuid16 == CHR_UUID_SUB_DRIVE_STATUS) {
+                return gatt_read_data(ctxt, mock_data_sub_drive_status,
+                                     mock_data_sub_drive_status_len, "Sub Drive Status", uuid16);
+            } else if (uuid16 == CHR_UUID_PILL_COUNT) {
+                return gatt_read_data(ctxt, mock_data_pill_count,
+                                     mock_data_pill_count_len, "Pill Count", uuid16);
+            } else if (uuid16 == CHR_UUID_MEDICATION_INFO) {
+                return gatt_read_data(ctxt, mock_data_medication_info,
+                                     mock_data_medication_info_len, "Medication Info", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Sub Drive: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    }
+    return 0;
+}
+
+// Service 10: Notifications Service
+static int gatt_chr_access_notif(uint16_t conn_handle, uint16_t attr_handle,
+                                  struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_NOTIFICATION_CONFIG) {
+                return gatt_read_data(ctxt, mock_data_notification_config,
+                                     mock_data_notification_config_len, "Notification Config", uuid16);
+            } else if (uuid16 == CHR_UUID_ALERT_STATUS) {
+                return gatt_read_data(ctxt, mock_data_alert_status,
+                                     mock_data_alert_status_len, "Alert Status", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Notifications: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Config and Acknowledge writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 11: Offline Sync Service
+static int gatt_chr_access_sync(uint16_t conn_handle, uint16_t attr_handle,
+                                 struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_SYNC_STATUS) {
+                return gatt_read_data(ctxt, mock_data_sync_status,
+                                     mock_data_sync_status_len, "Sync Status", uuid16);
+            } else if (uuid16 == CHR_UUID_LAST_SYNC_TIME) {
+                return gatt_read_data(ctxt, mock_data_last_sync_time,
+                                     mock_data_last_sync_time_len, "Last Sync Time", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Offline Sync: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Sync Control writes
+        return 0;
+    }
+    return 0;
+}
+
+// Service 12: Sound File Service
+static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
+                                  struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+
+            if (uuid16 == CHR_UUID_SOUND_LIST) {
+                return gatt_read_data(ctxt, mock_data_sound_list,
+                                     mock_data_sound_list_len, "Sound List", uuid16);
+            } else if (uuid16 == CHR_UUID_SOUND_CONFIG) {
+                return gatt_read_data(ctxt, mock_data_sound_config,
+                                     mock_data_sound_config_len, "Sound Config", uuid16);
+            } else if (uuid16 == CHR_UUID_VOLUME) {
+                return gatt_read_data(ctxt, mock_data_volume,
+                                     mock_data_volume_len, "Volume", uuid16);
+            }
+        }
+        ESP_LOGW(TAG, "Sound: Unknown characteristic UUID");
+        return BLE_ATT_ERR_UNLIKELY;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        // Phase 3 will implement Control, Upload, Config, and Volume writes
+        return 0;
+    }
     return 0;
 }
 
@@ -81,27 +423,27 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_MODEL_NUMBER),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_dis,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_SERIAL_NUMBER),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_dis,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_FW_REVISION),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_dis,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_HW_REVISION),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_dis,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_MANUFACTURER),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_dis,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 }, // No more characteristics in this service
@@ -117,7 +459,7 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BLE_UUID16_DECLARE(CHR_UUID_BATTERY_LEVEL),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_battery,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_battery_level,
             },
@@ -157,22 +499,22 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CURRENT_TIME),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_time_sync,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TIME_ZONE),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_time_sync,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_DST_OFFSET),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_time_sync,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LAST_SYNC),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_time_sync,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -188,18 +530,18 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_TX),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_terminal,
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_terminal_tx,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_RX),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_terminal,
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_terminal,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_terminal_status,
             },
@@ -216,37 +558,37 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SENSOR_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sensor_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TEMPERATURE),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_temperature,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_HUMIDITY),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_humidity,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_MOTOR_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_motor_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LID_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_lid_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_PILL_DETECTION),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sensors,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_pill_detection,
             },
@@ -263,19 +605,19 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_COMMAND),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_control,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_control_command,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_control,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_control_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_POSITION),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_control,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_position,
             },
@@ -292,24 +634,24 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_COMMAND),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_extract,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_extract_command,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_extract,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_extract_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_HISTORY),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_extract,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SCHEDULE),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_extract,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
@@ -325,25 +667,25 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_INFO),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sub_drive,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sub_drive_info,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sub_drive,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sub_drive_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_PILL_COUNT),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sub_drive,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_pill_count,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_MEDICATION_INFO),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sub_drive,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -359,24 +701,24 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_notif,
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_notification,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION_CONFIG),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_notif,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_ALERT_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_notif,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_alert_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_ACKNOWLEDGE),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_notif,
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
@@ -392,25 +734,25 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_CONTROL),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sync,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_sync_control,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_DATA),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sync,
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sync_data,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_STATUS),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sync,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sync_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LAST_SYNC_TIME),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sync,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -426,28 +768,28 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONTROL),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sound,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_sound_control,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_UPLOAD),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sound,
                 .flags = BLE_GATT_CHR_F_WRITE_NO_RSP,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_LIST),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sound,
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONFIG),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sound,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_VOLUME),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_sound,
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
@@ -477,6 +819,9 @@ int gatt_svr_init(void) {
         ESP_LOGE(TAG, "ble_gatts_add_svcs failed: %d", rc);
         return rc;
     }
+
+    // Initialize mock data (sets time-based values)
+    mock_data_init();
 
     ESP_LOGI(TAG, "GATT server initialized: 12 services, 45 characteristics");
     return 0;
