@@ -115,18 +115,63 @@ int gatt_send_indicate(uint16_t attr_handle, const uint8_t *data, size_t len) {
 }
 
 // =============================================================================
-// STUB CALLBACK (for OTA service - no readable characteristics)
-// =============================================================================
-
-static int gatt_chr_access_stub(uint16_t conn_handle, uint16_t attr_handle,
-                                struct ble_gatt_access_ctxt *ctxt, void *arg) {
-    // OTA service: write-only + notify characteristics
-    return 0;
-}
-
-// =============================================================================
 // PER-SERVICE ACCESS CALLBACKS
 // =============================================================================
+
+// Service 3: BLE OTA Service
+static int gatt_chr_access_ota(uint16_t conn_handle, uint16_t attr_handle,
+                                struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        ble_uuid_t *uuid = (ble_uuid_t *)ctxt->chr->uuid;
+        if (uuid->type == BLE_UUID_TYPE_128) {
+            ble_uuid128_t *uuid128 = (ble_uuid128_t *)uuid;
+            uint16_t uuid16 = uuid128->value[12] | (uuid128->value[13] << 8);
+            uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+
+            if (uuid16 == CHR_UUID_OTA_COMMAND) {
+                // OTA commands: 0x01=Start, 0x02=Stop
+                if (len < 1) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[16];
+                uint16_t copy_len = len > 16 ? 16 : len;
+                os_mbuf_copydata(ctxt->om, 0, copy_len, buf);
+                log_write_request("OTA Command", uuid16, buf, copy_len);
+                ESP_LOGI(TAG, "OTA command: 0x%02X", buf[0]);
+
+                // Send Accept/Reject notification
+                // Format: [cmd_code, result] where result: 0x00=Accept, 0x01=Reject
+                uint8_t response[2] = { buf[0], 0x00 };  // Always accept in mock
+                gatt_send_notify(chr_handle_ota_command, response, 2);
+
+                return 0;
+
+            } else if (uuid16 == CHR_UUID_OTA_FW_RECEIVE) {
+                // Firmware data packet - extract sector info and send ACK
+                if (len < 4) {
+                    return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+                }
+                uint8_t buf[8];
+                os_mbuf_copydata(ctxt->om, 0, len > 8 ? 8 : len, buf);
+
+                // Assume first 4 bytes contain sector/offset info
+                uint32_t offset = buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24);
+                ESP_LOGI(TAG, "OTA FW data: offset=0x%08lX, %d bytes", (unsigned long)offset, len);
+
+                // Log only first 8 bytes to avoid spam
+                log_write_request("OTA FW Receive", uuid16, buf, len > 8 ? 8 : len);
+
+                // Send sector ACK notification
+                // Format: [status, offset_bytes...] - echo offset with success
+                uint8_t ack[5] = { 0x00, buf[0], buf[1], buf[2], buf[3] };  // 0x00 = success
+                gatt_send_notify(chr_handle_ota_fw_receive, ack, 5);
+
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
 
 // Service 1: Device Information Service (DIS)
 static int gatt_chr_access_dis(uint16_t conn_handle, uint16_t attr_handle,
@@ -588,47 +633,14 @@ static int gatt_chr_access_sync(uint16_t conn_handle, uint16_t attr_handle,
                 // Commands: 0x01=Start, 0x02=Pause, 0x03=Resume, 0x04=Abort, 0x05=Complete
                 ESP_LOGI(TAG, "Sync command: 0x%02X", buf[0]);
 
-                // If Start command, stream a mock sync record via Sync Data
-                if (buf[0] == 0x01) {  // Start Sync command
-                    // Format per SYNC-02: [record_type, timestamp(4), sequence, payload...]
-                    // Record types: 0x01=Extraction, 0x02=Error, 0x03=Telemetry, 0x04=State
-                    uint8_t record[12] = {
-                        0x01,              // Type: Extraction event
-                        0x00, 0x00, 0x00, 0x00, // Timestamp placeholder
-                        0x01,              // Sequence number
-                        0x05,              // Position
-                        0x00,              // Result: success
-                        0x03,              // Duration: 3 seconds
-                        75,                // Battery level
-                        0x00, 0x00         // Padding
-                    };
-                    // Fill mock timestamp (could use time() if available)
-                    uint32_t now = 1700000000;  // Mock Unix timestamp
-                    record[1] = now & 0xFF;
-                    record[2] = (now >> 8) & 0xFF;
-                    record[3] = (now >> 16) & 0xFF;
-                    record[4] = (now >> 24) & 0xFF;
+                // Send Indicate response: [cmd_code, result]
+                uint8_t response[2] = {
+                    buf[0],     // Echo command code
+                    0x00        // Result: Success
+                };
+                gatt_send_indicate(chr_handle_sync_control, response, 2);
 
-                    gatt_send_notify(chr_handle_sync_data, record, 10);
-                    ESP_LOGI(TAG, "Sync Data: sent mock extraction record");
-                }
-
-                // Sync Status notification: [state, pending(2), synced(2), progress]
-                // States: 0x00=Idle, 0x01=Syncing, 0x02=Paused, 0x03=Error
-                uint8_t sync_status[6] = {0};
-                if (buf[0] == 0x01) {  // Start
-                    sync_status[0] = 0x01;  // Syncing
-                    sync_status[1] = 0x05;  // 5 records pending (mock)
-                    sync_status[5] = 0;     // 0% progress
-                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
-                } else if (buf[0] == 0x05) {  // Complete
-                    sync_status[0] = 0x00;  // Idle
-                    sync_status[3] = 0x05;  // 5 records synced (mock)
-                    sync_status[5] = 100;   // 100% progress
-                    gatt_send_notify(chr_handle_sync_status, sync_status, 6);
-                }
-
-                return 0;  // Indicate response in Phase 4
+                return 0;
             }
         }
         return 0;
@@ -838,13 +850,13 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
         .characteristics = (struct ble_gatt_chr_def[]) {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_OTA_FW_RECEIVE),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_ota,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_ota_fw_receive,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_OTA_COMMAND),
-                .access_cb = gatt_chr_access_stub,
+                .access_cb = gatt_chr_access_ota,
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_ota_command,
             },
