@@ -12,7 +12,7 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 - [x] **Phase 4: Notifications & Subscriptions** - All Notify/Indicate characteristics push data to subscribed clients (completed 2026-02-17)
 - [x] **Phase 5: Dynamic Mock Data Engine** - Background tasks generate realistic temporal data (battery drain, sensor drift, periodic notifications) (completed 2026-02-17)
 - [x] **Phase 6: State Machine Simulation** - Extract Pill service runs full state machine with realistic timing (completed 2026-02-17)
-- [ ] **Phase 7: Offline Sync Simulation** - Sync service generates plausible event history and streams it
+- [x] **Phase 7: Offline Sync Simulation** - Sync service generates plausible event history and streams it (completed 2026-02-17)
 - [ ] **Phase 8: LED Indicators & Polish** - LED connection status and final integration validation
 
 ## Phase Details
@@ -119,7 +119,7 @@ Plans:
 **Plans**: 1 plan
 
 Plans:
-- [ ] 07-01-PLAN.md -- Sync state machine with mock event generation (extractions, telemetry, state changes) and streaming via Sync Data/Status notifications
+- [x] 07-01-PLAN.md -- Sync state machine with mock event generation (extractions, telemetry, state changes) and streaming via Sync Data/Status notifications
 
 ### Phase 8: LED Indicators & Polish
 **Goal**: LED provides visual connection status and all debug logging is comprehensive -- the device is a complete, polished development tool
@@ -146,5 +146,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 4. Notifications & Subscriptions | 4/4 | Complete | 2026-02-17 |
 | 5. Dynamic Mock Data Engine | 2/2 | Complete | 2026-02-17 |
 | 6. State Machine Simulation | 1/1 | Complete | 2026-02-17 |
-| 7. Offline Sync Simulation | 0/1 | Not started | - |
+| 7. Offline Sync Simulation | 1/1 | Complete | 2026-02-17 |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
