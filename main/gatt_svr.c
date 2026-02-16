@@ -634,6 +634,11 @@ static uint16_t chr_handle_sound_control;
 // GATT SERVICE DEFINITIONS
 // =============================================================================
 
+// NOTE: Read-only characteristics (DIS, Battery, Last Sync, Sensors, Control Status,
+// Extract Status/History, Sub Drive, Alert Status, Sync Status/Data/Time, Sound List)
+// are protected by NimBLE's GATT property enforcement. Attempting to write to them
+// returns BLE_ATT_ERR_WRITE_NOT_PERMITTED automatically. (GATT-03 requirement)
+
 static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
 
     // =========================================================================
