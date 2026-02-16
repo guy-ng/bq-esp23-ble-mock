@@ -1,4 +1,6 @@
 #include "mock_engine.h"
+#include "mock_data.h"
+#include "gatt_svr.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
@@ -72,8 +74,26 @@ void mock_engine_stop(void) {
 static void battery_drain_task(void *param) {
     ESP_LOGI(TAG, "Battery drain task running");
 
-    // Task implementation will be added in Task 2
     while (engine_running) {
+        // Get current battery level
+        uint8_t level = mock_data_get_battery_level();
+
+        // Drain or reset logic
+        if (level > 5) {
+            // Decrement battery level
+            level = level - 1;
+            mock_data_set_battery_level(level);
+            ESP_LOGI(TAG, "Battery: %d%%", level);
+        } else {
+            // Reset to 100% when reaching threshold
+            mock_data_set_battery_level(100);
+            ESP_LOGI(TAG, "Battery: 100%% (reset from low)");
+        }
+
+        // Notify subscribed clients of battery level change
+        gatt_notify_battery_level();
+
+        // Wait for next drain interval
         vTaskDelay(pdMS_TO_TICKS(MOCK_ENGINE_BATTERY_INTERVAL_MS));
     }
 
