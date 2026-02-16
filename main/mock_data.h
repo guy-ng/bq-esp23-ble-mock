@@ -27,8 +27,12 @@ extern const size_t mock_data_dis_manufacturer_len;
 // Battery Service
 // =============================================================================
 
-extern const uint8_t mock_data_battery_level[];
+extern uint8_t mock_data_battery_level[];  // Remove const - now mutable for notifications
+extern uint8_t mock_data_battery_level_value;
 extern const size_t mock_data_battery_level_len;
+
+void mock_data_set_battery_level(uint8_t level);
+uint8_t mock_data_get_battery_level(void);
 
 // =============================================================================
 // Time Sync Service (mutable - Phase 3 writable)

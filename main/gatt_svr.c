@@ -1252,3 +1252,26 @@ uint16_t gatt_get_handle_sync_status(void) {
 uint16_t gatt_get_handle_sound_control(void) {
     return chr_handle_sound_control;
 }
+
+// =============================================================================
+// NOTIFICATION HELPERS (for Phase 5 background tasks)
+// =============================================================================
+
+// Send battery level notification (callable from dynamic mock engine in Phase 5)
+int gatt_notify_battery_level(void) {
+    uint8_t level = mock_data_get_battery_level();
+    return gatt_send_notify(chr_handle_battery_level, &level, 1);
+}
+
+// Send mock notification event (callable for testing notification service)
+int gatt_notify_mock_event(void) {
+    // Mock event format: [type, timestamp(4), priority, payload(4)]
+    // Type: 0x01=Extraction, 0x02=Battery, 0x03=Alert, 0x04=Reminder
+    uint8_t event[10] = {
+        0x04,                   // Type: Reminder
+        0x00, 0x00, 0x00, 0x00, // Timestamp (placeholder)
+        0x02,                   // Priority: Medium
+        0x01, 0x02, 0x03, 0x04  // Payload
+    };
+    return gatt_send_notify(chr_handle_notification, event, sizeof(event));
+}

@@ -22,4 +22,8 @@ uint16_t gatt_get_handle_sync_control(void);
 uint16_t gatt_get_handle_sync_status(void);
 uint16_t gatt_get_handle_sound_control(void);
 
+// Notification helpers for Phase 5 background tasks
+int gatt_notify_battery_level(void);
+int gatt_notify_mock_event(void);
+
 #endif

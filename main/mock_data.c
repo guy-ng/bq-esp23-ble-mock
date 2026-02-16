@@ -29,8 +29,19 @@ const size_t mock_data_dis_manufacturer_len = 2;
 // Battery Service
 // =============================================================================
 
-const uint8_t mock_data_battery_level[] = { 0x4B };  // 75%
+uint8_t mock_data_battery_level_value = 75;
+uint8_t mock_data_battery_level[1] = { 75 };  // Keep array for API compatibility
 const size_t mock_data_battery_level_len = 1;
+
+void mock_data_set_battery_level(uint8_t level) {
+    if (level > 100) level = 100;
+    mock_data_battery_level_value = level;
+    mock_data_battery_level[0] = level;
+}
+
+uint8_t mock_data_get_battery_level(void) {
+    return mock_data_battery_level_value;
+}
 
 // =============================================================================
 // Time Sync Service (mutable - Phase 3 writable)
