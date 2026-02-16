@@ -319,10 +319,26 @@ const uint8_t mock_data_sync_status[] = {
 };
 const size_t mock_data_sync_status_len = 6;
 
-const uint8_t mock_data_last_sync_time[] = {
+uint8_t mock_data_last_sync_time[] = {
     0x00, 0x00, 0x00, 0x00,  // uint32 LE = 0 (never synced)
 };
 const size_t mock_data_last_sync_time_len = 4;
+
+void mock_data_set_last_sync_time(uint32_t timestamp) {
+    // Store as little-endian
+    mock_data_last_sync_time[0] = (uint8_t)(timestamp & 0xFF);
+    mock_data_last_sync_time[1] = (uint8_t)((timestamp >> 8) & 0xFF);
+    mock_data_last_sync_time[2] = (uint8_t)((timestamp >> 16) & 0xFF);
+    mock_data_last_sync_time[3] = (uint8_t)((timestamp >> 24) & 0xFF);
+}
+
+uint32_t mock_data_get_last_sync_time(void) {
+    // Read as little-endian
+    return (uint32_t)mock_data_last_sync_time[0] |
+           ((uint32_t)mock_data_last_sync_time[1] << 8) |
+           ((uint32_t)mock_data_last_sync_time[2] << 16) |
+           ((uint32_t)mock_data_last_sync_time[3] << 24);
+}
 
 // =============================================================================
 // Sound File Service

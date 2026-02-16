@@ -134,8 +134,11 @@ extern const size_t mock_data_alert_status_len;
 extern const uint8_t mock_data_sync_status[];
 extern const size_t mock_data_sync_status_len;
 
-extern const uint8_t mock_data_last_sync_time[];
+extern uint8_t mock_data_last_sync_time[];  // mutable - Phase 7 writable
 extern const size_t mock_data_last_sync_time_len;
+
+void mock_data_set_last_sync_time(uint32_t timestamp);
+uint32_t mock_data_get_last_sync_time(void);
 
 // =============================================================================
 // Sound File Service

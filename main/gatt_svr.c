@@ -1334,6 +1334,10 @@ uint16_t gatt_get_handle_sync_status(void) {
     return chr_handle_sync_status;
 }
 
+uint16_t gatt_get_handle_sync_data(void) {
+    return chr_handle_sync_data;
+}
+
 uint16_t gatt_get_handle_sound_control(void) {
     return chr_handle_sound_control;
 }
@@ -1409,4 +1413,22 @@ int gatt_notify_pill_detection(uint16_t presence_bitmap) {
         (presence_bitmap >> 8) & 0xFF
     };
     return gatt_send_notify(chr_handle_pill_detection, data, 2);
+}
+
+// =============================================================================
+// SYNC NOTIFICATION HELPER (for Phase 7 offline sync simulation)
+// =============================================================================
+
+int gatt_notify_sync_status(uint8_t state, uint16_t pending, uint16_t synced, uint8_t progress) {
+    // Sync Status: 6 bytes [state, pending_lo, pending_hi, synced_lo, synced_hi, progress]
+    // States: 0x00=Idle, 0x01=Syncing, 0x02=Paused, 0x03=Error
+    uint8_t data[6] = {
+        state,
+        pending & 0xFF,
+        (pending >> 8) & 0xFF,
+        synced & 0xFF,
+        (synced >> 8) & 0xFF,
+        progress
+    };
+    return gatt_send_notify(chr_handle_sync_status, data, 6);
 }
