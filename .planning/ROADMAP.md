@@ -6,7 +6,7 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 
 ## Phases
 
-- [ ] **Phase 1: Core GATT Server Skeleton** - Bootable ESP32-S3 advertising as "BQ-Mock" with all 11 services registered and connectable
+- [x] **Phase 1: Core GATT Server Skeleton** - Bootable ESP32-S3 advertising as "BQ-Mock" with all 11 services registered and connectable (completed 2026-02-16)
 - [ ] **Phase 2: Read Operations & Static Data** - All read-only characteristics return valid binary data matching spec formats
 - [ ] **Phase 3: Write Operations & Command Handling** - All writable characteristics accept and validate data per spec binary formats
 - [ ] **Phase 4: Notifications & Subscriptions** - All Notify/Indicate characteristics push data to subscribed clients
@@ -29,8 +29,8 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 **Plans**: 2 plans
 
 Plans:
-- [ ] 01-01-PLAN.md -- ESP-IDF project setup, NimBLE init, GAP advertising as "BQ-Mock"
-- [ ] 01-02-PLAN.md -- All 12 GATT service/characteristic definitions (45 characteristics)
+- [x] 01-01-PLAN.md -- ESP-IDF project setup, NimBLE init, GAP advertising as "BQ-Mock"
+- [x] 01-02-PLAN.md -- All 12 GATT service/characteristic definitions (45 characteristics)
 
 ### Phase 2: Read Operations & Static Data
 **Goal**: Every readable characteristic returns valid binary data that a BLE scanner can display and that matches the protocol spec byte layouts exactly
@@ -138,7 +138,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Core GATT Server Skeleton | 0/2 | Not started | - |
+| 1. Core GATT Server Skeleton | 2/2 | ✓ Complete | 2026-02-16 |
 | 2. Read Operations & Static Data | 0/2 | Not started | - |
 | 3. Write Operations & Command Handling | 0/2 | Not started | - |
 | 4. Notifications & Subscriptions | 0/3 | Not started | - |
