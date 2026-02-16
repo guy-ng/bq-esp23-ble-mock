@@ -58,11 +58,11 @@ Plans:
   3. Writing to Terminal RX, Control Command, Extract Command (write-accept only), and Sound Upload characteristics accepts data without error
   4. Writing to a read-only characteristic returns BLE ATT error (property enforcement); writing an incorrectly sized payload returns an appropriate error
   5. Serial console logs every write operation with characteristic UUID and hex dump of received data
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: TBD
-- [ ] 03-02: TBD
+- [ ] 03-01-PLAN.md -- Write debug logging helper, Time Sync writes, persist-to-memory writes (Schedule, Notification Config, Sound Config, Volume)
+- [ ] 03-02-PLAN.md -- Command-accept writes (Terminal RX, Control Command, Extract Command, Sync Control, Sound Control, Sound Upload, Acknowledge)
 
 ### Phase 4: Notifications & Subscriptions
 **Goal**: All Notify/Indicate characteristics push data to subscribed clients -- the app team receives server-initiated updates for battery, sensors, status changes, and command responses
@@ -140,7 +140,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 |-------|----------------|--------|-----------|
 | 1. Core GATT Server Skeleton | 2/2 | Complete | 2026-02-16 |
 | 2. Read Operations & Static Data | 2/2 | Complete | 2026-02-16 |
-| 3. Write Operations & Command Handling | 0/2 | Not started | - |
+| 3. Write Operations & Command Handling | 0/2 | Planning complete | - |
 | 4. Notifications & Subscriptions | 0/3 | Not started | - |
 | 5. Dynamic Mock Data Engine | 0/1 | Not started | - |
 | 6. State Machine Simulation | 0/1 | Not started | - |
