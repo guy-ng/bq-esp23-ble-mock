@@ -128,10 +128,10 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. LED is off when idle, blinks during advertising, and goes solid when a client is connected
   2. End-to-end test: connect, read all services, write commands, receive notifications, observe state machine, run sync -- all work together without errors
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 08-01: TBD
+- [ ] 08-01-PLAN.md -- LED indicator module with FreeRTOS task, BLE GAP integration, end-to-end validation checkpoint
 
 ## Progress
 
