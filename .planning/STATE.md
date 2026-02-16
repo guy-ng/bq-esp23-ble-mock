@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 7 - Offline Sync Simulation (pending planning)
+**Current focus:** Phase 7 - Offline Sync Simulation (in progress)
 
 ## Current Position
 
-Phase: 6 of 8 (State Machine Simulation)
+Phase: 7 of 8 (Offline Sync Simulation)
 Plan: 1 of 1 in current phase
 Status: Complete
-Last activity: 2026-02-17 -- Completed Phase 06: State Machine Simulation
+Last activity: 2026-02-17 -- Completed Phase 07 Plan 01: Offline Sync Simulation
 
-Progress: [████████░░] 81% (13/16 plans complete)
+Progress: [█████████░] 87.5% (14/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
-- Average duration: 4.2 min
-- Total execution time: 0.90 hours
+- Total plans completed: 14
+- Average duration: 4.1 min
+- Total execution time: 0.95 hours
 
 **By Phase:**
 
@@ -33,10 +33,11 @@ Progress: [████████░░] 81% (13/16 plans complete)
 | 04 | 4 | 18 min | 4.5 min |
 | 05 | 2 | 6 min | 3.0 min |
 | 06 | 1 | 3 min | 3.0 min |
+| 07 | 1 | 4 min | 4.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 8m, 2m, 4m, 3m
-- Trend: Excellent (Consistent fast execution, Phase 6 complete)
+- Last 5 plans: 2m, 4m, 3m, 4m
+- Trend: Excellent (Consistent fast execution, Phase 7 started)
 
 *Updated after each plan completion*
 
@@ -57,6 +58,7 @@ Progress: [████████░░] 81% (13/16 plans complete)
 | Phase 05 P01 | 2 min | 3 | 4 |
 | Phase 05 P02 | 4 min | 3 | 3 |
 | Phase 06 P01 | 3 min | 3 | 3 |
+| Phase 07 P01 | 4 | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -103,6 +105,12 @@ Recent decisions affecting current work:
 - [Phase 06-01]: Extraction state machine uses 4.5s timing (1.5s+2s+1s) for realistic visible transitions
 - [Phase 06-01]: 10% random failure rate using esp_random() for error handling testing
 - [Phase 06-01]: Extraction task priority 6 (higher than sensors) for user-facing responsiveness
+- [Phase 07-01]: 8 mock records (not 5-10) for consistent progress percentages
+- [Phase 07-01]: 300ms delay between records for visible but not slow progress
+- [Phase 07-01]: Record timestamps spread across past 24 hours using esp_random for variation
+- [Phase 07-01]: Three record types: 0x01=Extraction, 0x03=Telemetry, 0x04=State change with varied payloads
+- [Phase 07-01]: Pause/Resume use boolean flag checked between records (not separate task state)
+- [Phase 07-01]: Start command accepts optional timestamp in bytes 1-4 (defaults to current time)
 
 ### Pending Todos
 
@@ -116,5 +124,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed Phase 06 (State Machine Simulation). Ready for Phase 07.
+Stopped at: Completed Phase 07 Plan 01 (Offline Sync Simulation). Phase 07 complete. Ready for Phase 08.
 Resume file: None
