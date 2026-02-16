@@ -30,10 +30,15 @@ static const char *TAG = "MOCK_ENGINE";
 #define EXTRACT_EXTRACT_MS 2000   // 2 seconds extracting
 #define EXTRACT_VERIFY_MS 1000    // 1 second verifying
 
+// Sync state machine configuration
+#define SYNC_RECORD_DELAY_MS 300   // 300ms between records for visible progress
+#define SYNC_TOTAL_RECORDS 8       // Mix of extraction, telemetry, state change records
+
 // Task handles
 static TaskHandle_t battery_task_handle = NULL;
 static TaskHandle_t sensor_task_handle = NULL;
 static TaskHandle_t extraction_task_handle = NULL;
+static TaskHandle_t sync_task_handle = NULL;
 
 // Engine running state
 static bool engine_running = false;
@@ -42,10 +47,16 @@ static bool engine_running = false;
 static volatile uint8_t extraction_current_state = EXTRACT_STATE_IDLE;
 static volatile uint8_t extraction_target_position = 0;
 
+// Sync state machine state
+static volatile uint8_t sync_current_state = SYNC_STATE_IDLE;
+static volatile uint32_t sync_start_timestamp = 0;
+static volatile bool sync_paused = false;
+
 // Forward declarations
 static void battery_drain_task(void *param);
 static void sensor_drift_task(void *param);
 static void extraction_state_machine_task(void *param);
+static void sync_state_machine_task(void *param);
 
 // =============================================================================
 // EXTRACTION STATE MACHINE
@@ -129,6 +140,187 @@ uint8_t mock_engine_get_extraction_state(void) {
 }
 
 // =============================================================================
+// SYNC STATE MACHINE
+// =============================================================================
+
+static void sync_state_machine_task(void *param) {
+    ESP_LOGI(TAG, "Sync state machine started from timestamp %u", (unsigned)sync_start_timestamp);
+
+    sync_current_state = SYNC_STATE_SYNCING;
+
+    // Generate SYNC_TOTAL_RECORDS mock records with varied types
+    // Record format: [type, timestamp(4), sequence, payload...]
+    // Types: 0x01=Extraction, 0x03=Telemetry, 0x04=State change
+
+    uint16_t records_pending = SYNC_TOTAL_RECORDS;
+    uint16_t records_synced = 0;
+
+    // Get base timestamp (24 hours ago from sync start)
+    uint32_t base_timestamp = sync_start_timestamp > 86400 ? sync_start_timestamp - 86400 : 0;
+
+    for (uint8_t i = 0; i < SYNC_TOTAL_RECORDS; i++) {
+        // Check if paused
+        while (sync_paused && sync_current_state == SYNC_STATE_SYNCING) {
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+
+        // Check if aborted
+        if (sync_current_state != SYNC_STATE_SYNCING) {
+            ESP_LOGI(TAG, "Sync aborted at record %d", i);
+            break;
+        }
+
+        // Generate timestamp spread across past 24 hours
+        uint32_t time_offset = (esp_random() % 86400);  // Random offset within 24 hours
+        uint32_t record_timestamp = base_timestamp + time_offset;
+
+        uint8_t record[20];
+        uint8_t record_len = 0;
+
+        // Generate different record types based on index
+        if (i % 3 == 0) {
+            // Extraction event (type 0x01)
+            // Payload: position(1), result(1), duration(1), battery(1)
+            record[0] = 0x01;  // Type: Extraction
+            record[1] = (uint8_t)(record_timestamp & 0xFF);
+            record[2] = (uint8_t)((record_timestamp >> 8) & 0xFF);
+            record[3] = (uint8_t)((record_timestamp >> 16) & 0xFF);
+            record[4] = (uint8_t)((record_timestamp >> 24) & 0xFF);
+            record[5] = i + 1;  // Sequence number
+            record[6] = (i / 3) % 12;  // Position (0-11)
+            record[7] = (esp_random() % 100) < 90 ? 0x00 : 0x01;  // Result (90% success)
+            record[8] = 3 + (esp_random() % 3);  // Duration (3-5 seconds)
+            record[9] = 60 + (esp_random() % 40);  // Battery (60-100%)
+            record_len = 10;
+        } else if (i % 3 == 1) {
+            // Telemetry event (type 0x03)
+            // Payload: temp(2), humidity(2), battery(1), motor(1)
+            record[0] = 0x03;  // Type: Telemetry
+            record[1] = (uint8_t)(record_timestamp & 0xFF);
+            record[2] = (uint8_t)((record_timestamp >> 8) & 0xFF);
+            record[3] = (uint8_t)((record_timestamp >> 16) & 0xFF);
+            record[4] = (uint8_t)((record_timestamp >> 24) & 0xFF);
+            record[5] = i + 1;  // Sequence number
+            int16_t temp = 2200 + (esp_random() % 400);  // 22.00-26.00 C
+            record[6] = (uint8_t)(temp & 0xFF);
+            record[7] = (uint8_t)((temp >> 8) & 0xFF);
+            uint16_t humidity = 4000 + (esp_random() % 2000);  // 40-60%
+            record[8] = (uint8_t)(humidity & 0xFF);
+            record[9] = (uint8_t)((humidity >> 8) & 0xFF);
+            record[10] = 60 + (esp_random() % 40);  // Battery
+            record[11] = 0x00;  // Motor idle
+            record_len = 12;
+        } else {
+            // State change event (type 0x04)
+            // Payload: old_state(1), new_state(1)
+            record[0] = 0x04;  // Type: State change
+            record[1] = (uint8_t)(record_timestamp & 0xFF);
+            record[2] = (uint8_t)((record_timestamp >> 8) & 0xFF);
+            record[3] = (uint8_t)((record_timestamp >> 16) & 0xFF);
+            record[4] = (uint8_t)((record_timestamp >> 24) & 0xFF);
+            record[5] = i + 1;  // Sequence number
+            record[6] = 0x00;  // Old state: Idle
+            record[7] = 0x01;  // New state: Active
+            record_len = 8;
+        }
+
+        // Send Sync Data notification
+        gatt_send_notify(gatt_get_handle_sync_data(), record, record_len);
+        ESP_LOGI(TAG, "Sync Data: sent record %d (type=0x%02X, seq=%d)",
+                 i, record[0], record[5]);
+
+        // Update progress
+        records_pending--;
+        records_synced++;
+        uint8_t progress = (uint8_t)((records_synced * 100) / SYNC_TOTAL_RECORDS);
+
+        // Send Sync Status notification
+        gatt_notify_sync_status(SYNC_STATE_SYNCING, records_pending, records_synced, progress);
+        ESP_LOGI(TAG, "Sync Status: pending=%d synced=%d progress=%d%%",
+                 records_pending, records_synced, progress);
+
+        // Delay between records for visible progress
+        vTaskDelay(pdMS_TO_TICKS(SYNC_RECORD_DELAY_MS));
+    }
+
+    // On completion or abort
+    if (sync_current_state == SYNC_STATE_SYNCING) {
+        // Completed successfully - update last sync time
+        ESP_LOGI(TAG, "Sync completed: %d records synced", records_synced);
+        mock_data_set_last_sync_time(sync_start_timestamp);
+    }
+
+    // Return to idle
+    sync_current_state = SYNC_STATE_IDLE;
+    sync_paused = false;
+
+    // Clean up task
+    sync_task_handle = NULL;
+    vTaskDelete(NULL);
+}
+
+void mock_engine_start_sync(uint32_t start_timestamp) {
+    if (sync_current_state != SYNC_STATE_IDLE) {
+        ESP_LOGW(TAG, "Sync already in progress (state=%d)", sync_current_state);
+        return;
+    }
+
+    sync_start_timestamp = start_timestamp;
+    sync_current_state = SYNC_STATE_SYNCING;
+    sync_paused = false;
+
+    BaseType_t result = xTaskCreate(
+        sync_state_machine_task,
+        "sync_sm",
+        3072,  // Larger stack for multiple record types
+        NULL,
+        6,  // Higher priority (same as extraction)
+        &sync_task_handle
+    );
+
+    if (result != pdPASS) {
+        ESP_LOGE(TAG, "Failed to create sync state machine task");
+        sync_current_state = SYNC_STATE_IDLE;
+        sync_task_handle = NULL;
+    } else {
+        ESP_LOGI(TAG, "Starting sync from timestamp %u", (unsigned)start_timestamp);
+    }
+}
+
+void mock_engine_pause_sync(void) {
+    if (sync_current_state == SYNC_STATE_SYNCING && !sync_paused) {
+        sync_paused = true;
+        ESP_LOGI(TAG, "Sync paused");
+    } else {
+        ESP_LOGW(TAG, "Cannot pause: sync not active or already paused");
+    }
+}
+
+void mock_engine_resume_sync(void) {
+    if (sync_current_state == SYNC_STATE_SYNCING && sync_paused) {
+        sync_paused = false;
+        ESP_LOGI(TAG, "Sync resumed");
+    } else {
+        ESP_LOGW(TAG, "Cannot resume: sync not paused");
+    }
+}
+
+void mock_engine_abort_sync(void) {
+    if (sync_current_state != SYNC_STATE_IDLE) {
+        ESP_LOGI(TAG, "Aborting sync");
+        sync_current_state = SYNC_STATE_IDLE;
+        sync_paused = false;
+        // Task will detect abort and clean up
+    } else {
+        ESP_LOGW(TAG, "No sync to abort");
+    }
+}
+
+uint8_t mock_engine_get_sync_state(void) {
+    return sync_current_state;
+}
+
+// =============================================================================
 // MOCK ENGINE LIFECYCLE
 // =============================================================================
 
@@ -138,7 +330,10 @@ void mock_engine_init(void) {
     battery_task_handle = NULL;
     sensor_task_handle = NULL;
     extraction_task_handle = NULL;
+    sync_task_handle = NULL;
     extraction_current_state = EXTRACT_STATE_IDLE;
+    sync_current_state = SYNC_STATE_IDLE;
+    sync_paused = false;
 }
 
 void mock_engine_start(void) {
