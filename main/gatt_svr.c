@@ -283,7 +283,16 @@ static int gatt_chr_access_terminal(uint16_t conn_handle, uint16_t attr_handle,
                 buf[len] = '\0';  // Null-terminate for logging
                 log_write_request("Terminal RX", uuid16, buf, len);
                 ESP_LOGI(TAG, "Terminal command: %s", (char*)buf);
-                return 0;  // Command accepted, response via TX in Phase 4
+
+                // Send mock response on Terminal TX
+                // Format: "OK: <echoed_command>\n" or "ACK\n" for simple commands
+                char response[220];
+                int resp_len = snprintf(response, sizeof(response), "OK: %s\n", (char*)buf);
+                if (resp_len > 0 && resp_len < (int)sizeof(response)) {
+                    gatt_send_notify(chr_handle_terminal_tx, (uint8_t*)response, resp_len);
+                }
+
+                return 0;
             }
         }
         return 0;
@@ -361,7 +370,17 @@ static int gatt_chr_access_control(uint16_t conn_handle, uint16_t attr_handle,
                 log_write_request("Control Command", uuid16, buf, len);
                 // Commands: 0x01=Home, 0x02=Rotate, 0x03=Extract, 0x04=Stop, 0x05=Calibrate
                 ESP_LOGI(TAG, "Control command: 0x%02X", buf[0]);
-                return 0;  // Indicate response in Phase 4
+
+                // Send Indicate response: [cmd_code, result_code, optional_data]
+                // Result codes: 0x00=Success, 0x01=Busy, 0x02=Invalid, 0x03=Failed
+                uint8_t response[3] = {
+                    buf[0],     // Echo command code
+                    0x00,       // Result: Success (mock always succeeds)
+                    0x00        // Reserved/data
+                };
+                gatt_send_indicate(chr_handle_control_command, response, 3);
+
+                return 0;
             } else if (uuid16 == CHR_UUID_POSITION) {
                 if (len != 1) {
                     return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
