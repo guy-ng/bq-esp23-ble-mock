@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 4 - Notifications & Subscriptions
+**Current focus:** Phase 5 - Dynamic Mock Data Engine
 
 ## Current Position
 
-Phase: 4 of 8 (Notifications & Subscriptions)
-Plan: 4 of 4 in current phase
-Status: Complete
-Last activity: 2026-02-17 -- Completed Plan 04-04: Write-Triggered Notifications & Sensor Helpers
+Phase: 5 of 8 (Dynamic Mock Data Engine)
+Plan: 1 of 2 in current phase
+Status: In Progress
+Last activity: 2026-02-17 -- Completed Plan 05-01: Mock Engine with Battery Drain Task
 
-Progress: [██████░░░░] 63% (10/16 plans complete)
+Progress: [██████░░░░] 69% (11/16 plans complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
-- Average duration: 4.8 min
-- Total execution time: 0.80 hours
+- Total plans completed: 11
+- Average duration: 4.5 min
+- Total execution time: 0.83 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [██████░░░░] 63% (10/16 plans complete)
 | 02 | 2 | 17 min | 8.5 min |
 | 03 | 2 | 7 min | 3.5 min |
 | 04 | 4 | 18 min | 4.5 min |
+| 05 | 1 | 2 min | 2.0 min |
 
 **Recent Trend:**
-- Last 5 plans: 3m, 3m, 4m, 8m
-- Trend: Excellent (Phase 4 complete, consistent fast execution)
+- Last 5 plans: 3m, 4m, 8m, 2m
+- Trend: Excellent (Consistent fast execution, Phase 5 started)
 
 *Updated after each plan completion*
 
@@ -52,6 +53,7 @@ Progress: [██████░░░░] 63% (10/16 plans complete)
 | Phase 04 P02 | 3 min | 3 | 1 |
 | Phase 04 P03 | 4 min | 3 | 4 |
 | Phase 04 P04 | 8 min | 3 | 2 |
+| Phase 05 P01 | 2 min | 3 | 4 |
 
 ## Accumulated Context
 
@@ -88,6 +90,9 @@ Recent decisions affecting current work:
 - [Phase 04-04]: Status notifications sent in addition to command indications to separate acknowledgment from state updates
 - [Phase 04-04]: Mock instant state transitions (Extract Rotating→Complete) demonstrate notification flow for testing
 - [Phase 04-04]: All 6 sensor notification helpers created for Phase 5 dynamic mock engine integration
+- [Phase 05-01]: Battery drains while advertising (not just connected) for realistic behavior
+- [Phase 05-01]: 6 second interval for demo vs 60 second production rate
+- [Phase 05-01]: Reset to 100% at 5% threshold instead of 0% to maintain usability
 
 ### Pending Todos
 
@@ -101,5 +106,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed Phase 04 Plan 04 (Write-Triggered Notifications & Sensor Helpers). Phase 4 complete. Ready for Phase 05.
+Stopped at: Completed Phase 05 Plan 01 (Mock Engine with Battery Drain Task). Phase 5 in progress.
 Resume file: None
