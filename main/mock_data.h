@@ -57,11 +57,17 @@ extern const size_t mock_data_terminal_status_len;
 extern const uint8_t mock_data_sensor_status[];
 extern const size_t mock_data_sensor_status_len;
 
-extern const uint8_t mock_data_temperature[];
+extern uint8_t mock_data_temperature[];  // Remove const - now mutable for dynamic drift
 extern const size_t mock_data_temperature_len;
 
-extern const uint8_t mock_data_humidity[];
+extern uint8_t mock_data_humidity[];  // Remove const - now mutable for dynamic drift
 extern const size_t mock_data_humidity_len;
+
+// Temperature and humidity getters/setters for dynamic drift
+void mock_data_set_temperature(int16_t temp_x100);
+int16_t mock_data_get_temperature(void);
+void mock_data_set_humidity(uint16_t humidity_x100);
+uint16_t mock_data_get_humidity(void);
 
 extern const uint8_t mock_data_motor_status[];
 extern const size_t mock_data_motor_status_len;

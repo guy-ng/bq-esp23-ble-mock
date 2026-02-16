@@ -69,15 +69,37 @@ const uint8_t mock_data_sensor_status[] = {
 };
 const size_t mock_data_sensor_status_len = 2;
 
-const uint8_t mock_data_temperature[] = {
-    0x2E, 0x09,  // 2350 LE = 23.50 degrees C
-};
+// Temperature: mutable for dynamic drift (initialized in mock_data_init)
+static int16_t mock_temperature_value = 2400;  // 24.00 C (middle of 22-26 range)
+uint8_t mock_data_temperature[2] = { 0x60, 0x09 };  // 2400 LE
 const size_t mock_data_temperature_len = 2;
 
-const uint8_t mock_data_humidity[] = {
-    0xC2, 0x14,  // 5314 LE = 53.14%
-};
+void mock_data_set_temperature(int16_t temp_x100) {
+    mock_temperature_value = temp_x100;
+    // Update array bytes (little-endian)
+    mock_data_temperature[0] = (uint8_t)(temp_x100 & 0xFF);
+    mock_data_temperature[1] = (uint8_t)((temp_x100 >> 8) & 0xFF);
+}
+
+int16_t mock_data_get_temperature(void) {
+    return mock_temperature_value;
+}
+
+// Humidity: mutable for dynamic drift (initialized in mock_data_init)
+static uint16_t mock_humidity_value = 5000;  // 50.00% (middle of 40-60 range)
+uint8_t mock_data_humidity[2] = { 0x88, 0x13 };  // 5000 LE
 const size_t mock_data_humidity_len = 2;
+
+void mock_data_set_humidity(uint16_t humidity_x100) {
+    mock_humidity_value = humidity_x100;
+    // Update array bytes (little-endian)
+    mock_data_humidity[0] = (uint8_t)(humidity_x100 & 0xFF);
+    mock_data_humidity[1] = (uint8_t)((humidity_x100 >> 8) & 0xFF);
+}
+
+uint16_t mock_data_get_humidity(void) {
+    return mock_humidity_value;
+}
 
 const uint8_t mock_data_motor_status[] = {
     0x00,  // Byte 0: current_pos = 0 (slot 0)
@@ -365,6 +387,14 @@ void mock_data_init(void) {
     mock_data_time_current_time[1] = (uint8_t)((epoch_time >> 8) & 0xFF);
     mock_data_time_current_time[2] = (uint8_t)((epoch_time >> 16) & 0xFF);
     mock_data_time_current_time[3] = (uint8_t)((epoch_time >> 24) & 0xFF);
+
+    // Initialize temperature array from static value
+    mock_data_temperature[0] = (uint8_t)(mock_temperature_value & 0xFF);
+    mock_data_temperature[1] = (uint8_t)((mock_temperature_value >> 8) & 0xFF);
+
+    // Initialize humidity array from static value
+    mock_data_humidity[0] = (uint8_t)(mock_humidity_value & 0xFF);
+    mock_data_humidity[1] = (uint8_t)((mock_humidity_value >> 8) & 0xFF);
 
     ESP_LOGI(TAG, "Mock data initialized");
 }
