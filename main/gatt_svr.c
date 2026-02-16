@@ -3,6 +3,7 @@
 #include "gatt_svr.h"
 #include "gatt_defs.h"
 #include "mock_data.h"
+#include "mock_engine.h"
 #include "ble_gap.h"
 #include "esp_log.h"
 #include <string.h>
@@ -536,31 +537,17 @@ static int gatt_chr_access_extract(uint16_t conn_handle, uint16_t attr_handle,
                 };
                 gatt_send_indicate(chr_handle_extract_command, response, 3);
 
-                // Send Extract Status notification showing state transition
-                // Format per EXTR-02: [state, current_pos, target_pos, error_code]
-                // States: 0x00=Idle, 0x01=Rotating, 0x02=Extracting, 0x03=Verifying, 0x04=Complete, 0x05=Failed
-                uint8_t status[4];
+                // Start state machine task for realistic timed extraction
                 if (result == 0x00) {  // Command accepted
-                    // Simulate state progression: Rotating -> Complete
-                    // First notify: Rotating to position
-                    status[0] = 0x01;  // Rotating
-                    status[1] = 0x00;  // Current position (start)
-                    status[2] = buf[1]; // Target position
-                    status[3] = 0x00;  // No error
-                    gatt_send_notify(chr_handle_extract_status, status, 4);
-
-                    // Second notify: Complete (mock instant completion)
-                    status[0] = 0x04;  // Complete (success)
-                    status[1] = buf[1]; // Current = target
-                    status[2] = buf[1]; // Target position
-                    status[3] = 0x00;  // No error
-                    gatt_send_notify(chr_handle_extract_status, status, 4);
+                    mock_engine_start_extraction(buf[1]);  // buf[1] is target position
                 } else {
                     // Command rejected - notify Failed state
-                    status[0] = 0x05;  // Failed
-                    status[1] = 0x00;
-                    status[2] = buf[1];
-                    status[3] = result;  // Error code from validation
+                    uint8_t status[4] = {
+                        0x05,    // Failed
+                        0x00,
+                        buf[1],
+                        result   // Error code from validation
+                    };
                     gatt_send_notify(chr_handle_extract_status, status, 4);
                 }
 
