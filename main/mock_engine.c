@@ -4,6 +4,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
+#include "esp_random.h"
 
 static const char *TAG = "MOCK_ENGINE";
 
@@ -11,19 +12,35 @@ static const char *TAG = "MOCK_ENGINE";
 // Production would use 60000ms (1 minute) for realistic 1% per minute drain
 #define MOCK_ENGINE_BATTERY_INTERVAL_MS 6000
 
-// Task handle for battery drain task
+// Sensor drift interval: 5 seconds for realistic gradual changes
+#define MOCK_ENGINE_SENSOR_INTERVAL_MS 5000
+
+// Temperature drift configuration (values in 0.01 C units)
+#define TEMP_MIN 2200   // 22.00 C
+#define TEMP_MAX 2600   // 26.00 C
+#define TEMP_STEP 10    // 0.10 C max change per tick
+
+// Humidity drift configuration (values in 0.01% units)
+#define HUMIDITY_MIN 4000   // 40.00%
+#define HUMIDITY_MAX 6000   // 60.00%
+#define HUMIDITY_STEP 50    // 0.50% max change per tick
+
+// Task handles
 static TaskHandle_t battery_task_handle = NULL;
+static TaskHandle_t sensor_task_handle = NULL;
 
 // Engine running state
 static bool engine_running = false;
 
 // Forward declarations
 static void battery_drain_task(void *param);
+static void sensor_drift_task(void *param);
 
 void mock_engine_init(void) {
     ESP_LOGI(TAG, "Initializing mock engine");
     engine_running = false;
     battery_task_handle = NULL;
+    sensor_task_handle = NULL;
 }
 
 void mock_engine_start(void) {
@@ -49,8 +66,26 @@ void mock_engine_start(void) {
         ESP_LOGE(TAG, "Failed to create battery drain task");
         engine_running = false;
         battery_task_handle = NULL;
+        return;
     } else {
         ESP_LOGI(TAG, "Battery drain task started");
+    }
+
+    // Create sensor drift task
+    result = xTaskCreate(
+        sensor_drift_task,
+        "sensor_drift",
+        2048,  // Stack size
+        NULL,  // Parameters
+        4,     // Priority
+        &sensor_task_handle
+    );
+
+    if (result != pdPASS) {
+        ESP_LOGE(TAG, "Failed to create sensor drift task");
+        sensor_task_handle = NULL;
+    } else {
+        ESP_LOGI(TAG, "Sensor drift task started");
     }
 }
 
@@ -68,6 +103,13 @@ void mock_engine_stop(void) {
         vTaskDelete(battery_task_handle);
         battery_task_handle = NULL;
         ESP_LOGI(TAG, "Battery drain task stopped");
+    }
+
+    // Delete sensor task if running
+    if (sensor_task_handle != NULL) {
+        vTaskDelete(sensor_task_handle);
+        sensor_task_handle = NULL;
+        ESP_LOGI(TAG, "Sensor drift task stopped");
     }
 }
 
@@ -99,5 +141,57 @@ static void battery_drain_task(void *param) {
 
     // Clean up on exit
     battery_task_handle = NULL;
+    vTaskDelete(NULL);
+}
+
+static void sensor_drift_task(void *param) {
+    ESP_LOGI(TAG, "Sensor drift task running");
+
+    while (engine_running) {
+        // Get current temperature
+        int16_t current_temp = mock_data_get_temperature();
+
+        // Generate drift using esp_random(): drift in range [-TEMP_STEP, +TEMP_STEP]
+        uint32_t rand_val = esp_random() % (2 * TEMP_STEP + 1);
+        int16_t temp_drift = (int16_t)rand_val - TEMP_STEP;
+        int16_t new_temp = current_temp + temp_drift;
+
+        // Clamp to range
+        if (new_temp < TEMP_MIN) new_temp = TEMP_MIN;
+        if (new_temp > TEMP_MAX) new_temp = TEMP_MAX;
+
+        // Update temperature
+        mock_data_set_temperature(new_temp);
+
+        // Notify subscribed clients
+        gatt_notify_temperature(new_temp);
+
+        // Get current humidity
+        uint16_t current_humidity = mock_data_get_humidity();
+
+        // Generate drift using esp_random(): drift in range [-HUMIDITY_STEP, +HUMIDITY_STEP]
+        rand_val = esp_random() % (2 * HUMIDITY_STEP + 1);
+        int16_t humidity_drift = (int16_t)rand_val - HUMIDITY_STEP;
+        int16_t new_humidity = (int16_t)current_humidity + humidity_drift;
+
+        // Clamp to range
+        if (new_humidity < HUMIDITY_MIN) new_humidity = HUMIDITY_MIN;
+        if (new_humidity > HUMIDITY_MAX) new_humidity = HUMIDITY_MAX;
+
+        // Update humidity
+        mock_data_set_humidity((uint16_t)new_humidity);
+
+        // Notify subscribed clients
+        gatt_notify_humidity((uint16_t)new_humidity);
+
+        // Log sensor values
+        ESP_LOGI(TAG, "Sensors: T=%.2fC H=%.2f%%", new_temp / 100.0, new_humidity / 100.0);
+
+        // Wait for next drift interval
+        vTaskDelay(pdMS_TO_TICKS(MOCK_ENGINE_SENSOR_INTERVAL_MS));
+    }
+
+    // Clean up on exit
+    sensor_task_handle = NULL;
     vTaskDelete(NULL);
 }
