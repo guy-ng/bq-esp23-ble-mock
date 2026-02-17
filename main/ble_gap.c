@@ -36,7 +36,17 @@ void bq_ble_gap_advertise_start(void) {
         BLE_UUID16_INIT(0x180A)  // Device Information Service
     };
     fields.num_uuids16 = 1;
-    fields.uuids16_is_complete = 0;  // More services available after connection
+    fields.uuids16_is_complete = 0;
+
+    // Add OTA 128-bit UUID to advertising data
+    // UUID: 00008018-0000-1000-8000-00805f9b34fb (little-endian)
+    static const ble_uuid128_t adv_uuids128[] = {
+        BLE_UUID128_INIT(0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
+                         0x00, 0x10, 0x00, 0x00, 0x18, 0x80, 0x00, 0x00)
+    };
+    fields.uuids128 = adv_uuids128;
+    fields.num_uuids128 = 1;
+    fields.uuids128_is_complete = 0;  // More services available after connection
 
     rc = ble_gap_adv_set_fields(&fields);
     if (rc != 0) {
@@ -44,13 +54,24 @@ void bq_ble_gap_advertise_start(void) {
         return;
     }
 
-    // Prepare scan response data (name only — 128-bit UUIDs don't fit
-    // alongside name in 31-byte scan response; clients discover services
-    // after connecting via GATT service enumeration)
+    // Prepare scan response data (name + Device Control 128-bit UUID)
+    // Split strategy: OTA UUID in adv data, Control UUID in scan response
+    // Adv data: flags(3) + tx_power(3) + uuid16(4) + uuid128(18) = 28 bytes
+    // Scan rsp: name(9) + uuid128(18) = 27 bytes
     memset(&rsp_fields, 0, sizeof(rsp_fields));
     rsp_fields.name = (uint8_t *)"BQ-Mock";
     rsp_fields.name_len = strlen("BQ-Mock");
     rsp_fields.name_is_complete = 1;
+
+    // Add Device Control 128-bit UUID to scan response
+    // UUID: 00001805-0000-1000-8000-00805f9b34fb (little-endian)
+    static const ble_uuid128_t rsp_uuids128[] = {
+        BLE_UUID128_INIT(0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
+                         0x00, 0x10, 0x00, 0x00, 0x05, 0x18, 0x00, 0x00)
+    };
+    rsp_fields.uuids128 = rsp_uuids128;
+    rsp_fields.num_uuids128 = 1;
+    rsp_fields.uuids128_is_complete = 0;  // More services available after connection
 
     rc = ble_gap_adv_rsp_set_fields(&rsp_fields);
     if (rc != 0) {
