@@ -3,4 +3,5 @@ idf_component_register(SRCS "main.c"
                                 "gatt_svr.c"
                                 "mock_data.c"
                                 "mock_engine.c"
+                                "led_indicator.c"
                        INCLUDE_DIRS ".")
