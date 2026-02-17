@@ -20,7 +20,7 @@ static void ble_host_task(void *param) {
 static void on_sync(void) {
     // Called when NimBLE host and controller sync
     ESP_LOGI(TAG, "NimBLE host synced");
-    ble_gap_advertise_start();
+    bq_ble_gap_advertise_start();
 
     // Start LED blinking (advertising)
     led_indicator_set_state(LED_STATE_BLINKING);
@@ -59,8 +59,8 @@ void app_main(void) {
     // Initialize GAP and GATT services
     ble_svc_gap_init();
     ble_svc_gap_device_name_set("BQ-Mock");
-    ble_gap_init();
-    gatt_svr_init();  // Register all GATT services (stub for now, Plan 01-02 will populate)
+    bq_ble_gap_init();
+    gatt_svr_init();  // Register all GATT services
 
     // Initialize mock engine
     mock_engine_init();
