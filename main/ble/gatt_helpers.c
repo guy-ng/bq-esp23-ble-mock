@@ -6,8 +6,8 @@
 
 static const char *TAG = "GATT_HELPERS";
 
-// Global handle registry instance
-gatt_handles_t g_handles = {0};
+// Global handle registry array
+uint16_t g_handle_table[HDL_COUNT] = {0};
 
 // =============================================================================
 // UUID EXTRACTION UTILITY

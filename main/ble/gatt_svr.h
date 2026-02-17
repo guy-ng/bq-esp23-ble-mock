@@ -11,9 +11,6 @@ int gatt_svr_init(void);
 int gatt_send_notify(uint16_t attr_handle, const uint8_t *data, size_t len);
 int gatt_send_indicate(uint16_t attr_handle, const uint8_t *data, size_t len);
 
-// Handle registry getter
-const gatt_handles_t *gatt_get_handles(void);
-
 // Notification helpers
 int gatt_notify_battery_level(void);
 int gatt_notify_mock_event(void);

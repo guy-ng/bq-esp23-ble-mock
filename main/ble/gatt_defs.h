@@ -141,4 +141,48 @@
 #define CHR_UUID_SOUND_CONFIG   0x3404  // Sound Config
 #define CHR_UUID_VOLUME         0x3405  // Volume
 
+// =============================================================================
+// ATTRIBUTE HANDLE INDEX ENUM (ESP-IDF service table pattern)
+// =============================================================================
+
+typedef enum {
+    // Battery Service
+    HDL_BATTERY_LEVEL,
+    // OTA Service
+    HDL_OTA_FW_RECEIVE,
+    HDL_OTA_COMMAND,
+    // Terminal Service
+    HDL_TERMINAL_TX,
+    HDL_TERMINAL_STATUS,
+    // Sensors Service
+    HDL_SENSOR_STATUS,
+    HDL_TEMPERATURE,
+    HDL_HUMIDITY,
+    HDL_MOTOR_STATUS,
+    HDL_LID_STATUS,
+    HDL_PILL_DETECTION,
+    // Control Service
+    HDL_CONTROL_COMMAND,
+    HDL_CONTROL_STATUS,
+    HDL_POSITION,
+    // Extract Service
+    HDL_EXTRACT_COMMAND,
+    HDL_EXTRACT_STATUS,
+    // Sub Drive Service
+    HDL_SUB_DRIVE_INFO,
+    HDL_SUB_DRIVE_STATUS,
+    HDL_PILL_COUNT,
+    // Notifications Service
+    HDL_NOTIFICATION,
+    HDL_ALERT_STATUS,
+    // Sync Service
+    HDL_SYNC_CONTROL,
+    HDL_SYNC_DATA,
+    HDL_SYNC_STATUS,
+    // Sound Service
+    HDL_SOUND_CONTROL,
+
+    HDL_COUNT  // Must be last - array size
+} gatt_attr_idx_t;
+
 #endif // GATT_DEFS_H
