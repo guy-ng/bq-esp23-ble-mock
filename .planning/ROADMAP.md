@@ -148,3 +148,13 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 6. State Machine Simulation | 1/1 | Complete | 2026-02-17 |
 | 7. Offline Sync Simulation | 1/1 | Complete | 2026-02-17 |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
+
+### Phase 9: Refactor GATT to standard service format with proper UUIDs and best practices
+
+**Goal:** gatt_svr.c is cleanly organized with shared helper modules, centralized handle management, and no non-standard patterns -- reducing code duplication and improving maintainability
+**Depends on:** Phase 8
+**Plans:** 2 plans
+
+Plans:
+- [ ] 09-01-PLAN.md -- Extract helpers module, centralize handle registry, remove SVC_NAME_CHR pattern
+- [ ] 09-02-PLAN.md -- Build, flash, and verify BLE functionality end-to-end
