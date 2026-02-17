@@ -7,6 +7,7 @@
 #include "ble_gap.h"
 #include "gatt_svr.h"
 #include "mock_engine.h"
+#include "led_indicator.h"
 
 static const char *TAG = "MAIN";
 
@@ -20,6 +21,9 @@ static void on_sync(void) {
     // Called when NimBLE host and controller sync
     ESP_LOGI(TAG, "NimBLE host synced");
     ble_gap_advertise_start();
+
+    // Start LED blinking (advertising)
+    led_indicator_set_state(LED_STATE_BLINKING);
 
     // Start mock engine - battery drains while advertising (realistic behavior)
     mock_engine_start();
@@ -60,6 +64,9 @@ void app_main(void) {
 
     // Initialize mock engine
     mock_engine_init();
+
+    // Initialize LED indicator
+    led_indicator_init();
 
     // Start NimBLE host task
     nimble_port_freertos_init(ble_host_task);

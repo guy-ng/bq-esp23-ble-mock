@@ -3,6 +3,7 @@
 #include "host/ble_hs.h"
 #include "host/ble_gap.h"
 #include "services/gap/ble_svc_gap.h"
+#include "led_indicator.h"
 
 static const char *TAG = "BLE";
 
@@ -95,6 +96,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
                          desc.peer_id_addr.val[3], desc.peer_id_addr.val[2],
                          desc.peer_id_addr.val[1], desc.peer_id_addr.val[0]);
             }
+            // Set LED solid (connected)
+            led_indicator_set_state(LED_STATE_SOLID);
         } else {
             // Connection failed, restart advertising
             ESP_LOGW(TAG, "Connection failed, restarting advertising");
@@ -107,6 +110,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
         g_conn_handle = BLE_HS_CONN_HANDLE_NONE;
         ESP_LOGI(TAG, "Disconnected (reason=%d), restarting advertising",
                  event->disconnect.reason);
+        // Set LED blinking (advertising restarts)
+        led_indicator_set_state(LED_STATE_BLINKING);
         bq_ble_gap_advertise_start();
         break;
 
@@ -131,6 +136,8 @@ static int ble_gap_event_handler(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_ADV_COMPLETE:
         // Advertising completed (timeout or manual stop)
         ESP_LOGI(TAG, "Advertising complete, restarting");
+        // Ensure LED stays blinking
+        led_indicator_set_state(LED_STATE_BLINKING);
         bq_ble_gap_advertise_start();
         break;
 
