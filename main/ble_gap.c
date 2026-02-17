@@ -64,10 +64,10 @@ void bq_ble_gap_advertise_start(void) {
     rsp_fields.name_is_complete = 1;
 
     // Add Device Control 128-bit UUID to scan response
-    // BQ base: 0000XXXX-BE5F-4B23-A088-B4F9C2D3E6A1, short=0x1805
+    // BQ base: 0000XXXX-BE5F-4B23-A088-B4F9C2D3E6A1, short=0xA004
     static const ble_uuid128_t rsp_uuids128[] = {
         BLE_UUID128_INIT(0xa1, 0xe6, 0xd3, 0xc2, 0xf9, 0xb4, 0x88, 0xa0,
-                         0x23, 0x4b, 0x5f, 0xbe, 0x05, 0x18, 0x00, 0x00)
+                         0x23, 0x4b, 0x5f, 0xbe, 0x04, 0xa0, 0x00, 0x00)
     };
     rsp_fields.uuids128 = rsp_uuids128;
     rsp_fields.num_uuids128 = 1;

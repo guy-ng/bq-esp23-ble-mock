@@ -26,15 +26,15 @@
 // =============================================================================
 
 #define SVC_UUID_OTA            0x8018  // BLE OTA Service
-#define SVC_UUID_TIME_SYNC      0x1802  // Time Sync Service
-#define SVC_UUID_TERMINAL       0x1803  // Terminal Command Service
-#define SVC_UUID_SENSORS        0x1804  // Device Sensors Service
-#define SVC_UUID_CONTROL        0x1805  // Device Control Service
-#define SVC_UUID_EXTRACT        0x1806  // Extract Pill Service
-#define SVC_UUID_SUB_DRIVE      0x1807  // Sub Drive Service
-#define SVC_UUID_NOTIF          0x1808  // Notifications Service
-#define SVC_UUID_OFFLINE_SYNC   0x1809  // Offline Sync Service
-#define SVC_UUID_SOUND          0x180B  // Sound File Service
+#define SVC_UUID_TIME_SYNC      0xA001  // Time Sync Service
+#define SVC_UUID_TERMINAL       0xA002  // Terminal Command Service
+#define SVC_UUID_SENSORS        0xA003  // Device Sensors Service
+#define SVC_UUID_CONTROL        0xA004  // Device Control Service
+#define SVC_UUID_EXTRACT        0xA005  // Extract Pill Service
+#define SVC_UUID_SUB_DRIVE      0xA006  // Sub Drive Service
+#define SVC_UUID_NOTIF          0xA007  // Notifications Service
+#define SVC_UUID_OFFLINE_SYNC   0xA008  // Offline Sync Service
+#define SVC_UUID_SOUND          0xA009  // Sound File Service
 
 // =============================================================================
 // STANDARD 16-BIT CHARACTERISTIC UUIDs (Device Information Service)
