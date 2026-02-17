@@ -24,10 +24,17 @@ Added **Characteristic User Description** descriptors (UUID 0x2901) to all 39 cu
 - **Offline Sync (4)**: Sync Control, Sync Data, Sync Status, Last Sync Time
 - **Sound File (5)**: Sound Control, Sound Upload, Sound List, Sound Config, Volume
 
+### Service UUID Collision Fix
+Service short codes 0x1802-0x1809 collided with SIG-assigned service UUIDs, causing scanners to show wrong names (e.g., "Immediate Alert", "Glucose"). Moved all custom service UUIDs to 0xA001-0xA009 range. Updated both `gatt_defs.h` and the hardcoded UUID in `ble_gap.c` scan response.
+
 ## Files Modified
 - `main/gatt_svr.c` - Added descriptor callback, DSC_NAME macro, and descriptors on all custom characteristics
+- `main/gatt_defs.h` - Changed service UUID short codes from 0x1802-0x180B to 0xA001-0xA009
+- `main/ble_gap.c` - Updated hardcoded Control service UUID in scan response
 
 ## Verification
-- Build: Success (no errors, no warnings)
+- Build: Success (no errors)
 - Flash: Success
+- BLE scan via bleak: All 39 characteristics show names/descriptions via 0x2901 descriptors
+- No more SIG name collisions on service UUIDs (all show "Unknown" as expected for custom UUIDs)
 - Device boots and runs mock engine normally

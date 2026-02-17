@@ -127,7 +127,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 1 | Fix BLE service advertisement to match GATT Protocol Specification | 2026-02-17 | a76f8c6 | [1-fix-ble-service-advertisement-to-match-g](./quick/1-fix-ble-service-advertisement-to-match-g/) |
 | 2 | Switch to custom UUID base to fix SIG naming conflicts | 2026-02-17 | 14e1336 | [2-switch-to-custom-uuid-base-to-fix-sig-na](./quick/2-switch-to-custom-uuid-base-to-fix-sig-na/) |
-| 3 | Fix BLE characteristic naming with 0x2901 descriptors | 2026-02-17 | a779421 | [3-fix-ble-service-and-characteristic-namin](./quick/3-fix-ble-service-and-characteristic-namin/) |
+| 3 | Fix BLE service/characteristic naming (0x2901 descriptors + UUID collision fix) | 2026-02-17 | ece5c97 | [3-fix-ble-service-and-characteristic-namin](./quick/3-fix-ble-service-and-characteristic-namin/) |
 
 ## Session Continuity
 
