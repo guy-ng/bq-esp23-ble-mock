@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-16)
 Phase: 7 of 8 (Offline Sync Simulation)
 Plan: 1 of 1 in current phase
 Status: Complete
-Last activity: 2026-02-17 - Completed quick task 2: Switch to custom UUID base to fix SIG naming conflicts
+Last activity: 2026-02-17 - Completed quick task 3: Fix BLE service and characteristic naming with 0x2901 descriptors
 
 Progress: [█████████░] 87.5% (14/16 plans complete)
 
@@ -127,6 +127,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 1 | Fix BLE service advertisement to match GATT Protocol Specification | 2026-02-17 | a76f8c6 | [1-fix-ble-service-advertisement-to-match-g](./quick/1-fix-ble-service-advertisement-to-match-g/) |
 | 2 | Switch to custom UUID base to fix SIG naming conflicts | 2026-02-17 | 14e1336 | [2-switch-to-custom-uuid-base-to-fix-sig-na](./quick/2-switch-to-custom-uuid-base-to-fix-sig-na/) |
+| 3 | Fix BLE characteristic naming with 0x2901 descriptors | 2026-02-17 | a779421 | [3-fix-ble-service-and-characteristic-namin](./quick/3-fix-ble-service-and-characteristic-namin/) |
 
 ## Session Continuity
 
