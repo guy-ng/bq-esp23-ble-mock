@@ -4,13 +4,13 @@
 #include "host/ble_uuid.h"
 
 // Helper macro: Declare 128-bit UUID from 16-bit short code in the BQ base
-// Base: 0000XXXX-0000-1000-8000-00805f9b34fb
-// LE bytes: fb 34 9b 5f 80 00 00 80 00 10 00 00 LL HH 00 00
+// Base: 0000XXXX-BE5F-4B23-A088-B4F9C2D3E6A1
+// LE bytes: a1 e6 d3 c2 f9 b4 88 a0 23 4b 5f be LL HH 00 00
 // where LLHH is the short_id in little-endian
 #define BQ_UUID128_DECLARE(short_id) \
     BLE_UUID128_DECLARE( \
-        0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80, \
-        0x00, 0x10, 0x00, 0x00, \
+        0xa1, 0xe6, 0xd3, 0xc2, 0xf9, 0xb4, 0x88, 0xa0, \
+        0x23, 0x4b, 0x5f, 0xbe, \
         (uint8_t)((short_id) & 0xff), (uint8_t)(((short_id) >> 8) & 0xff), \
         0x00, 0x00)
 

@@ -39,10 +39,10 @@ void bq_ble_gap_advertise_start(void) {
     fields.uuids16_is_complete = 0;
 
     // Add OTA 128-bit UUID to advertising data
-    // UUID: 00008018-0000-1000-8000-00805f9b34fb (little-endian)
+    // BQ base: 0000XXXX-BE5F-4B23-A088-B4F9C2D3E6A1, short=0x8018
     static const ble_uuid128_t adv_uuids128[] = {
-        BLE_UUID128_INIT(0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
-                         0x00, 0x10, 0x00, 0x00, 0x18, 0x80, 0x00, 0x00)
+        BLE_UUID128_INIT(0xa1, 0xe6, 0xd3, 0xc2, 0xf9, 0xb4, 0x88, 0xa0,
+                         0x23, 0x4b, 0x5f, 0xbe, 0x18, 0x80, 0x00, 0x00)
     };
     fields.uuids128 = adv_uuids128;
     fields.num_uuids128 = 1;
@@ -64,10 +64,10 @@ void bq_ble_gap_advertise_start(void) {
     rsp_fields.name_is_complete = 1;
 
     // Add Device Control 128-bit UUID to scan response
-    // UUID: 00001805-0000-1000-8000-00805f9b34fb (little-endian)
+    // BQ base: 0000XXXX-BE5F-4B23-A088-B4F9C2D3E6A1, short=0x1805
     static const ble_uuid128_t rsp_uuids128[] = {
-        BLE_UUID128_INIT(0xfb, 0x34, 0x9b, 0x5f, 0x80, 0x00, 0x00, 0x80,
-                         0x00, 0x10, 0x00, 0x00, 0x05, 0x18, 0x00, 0x00)
+        BLE_UUID128_INIT(0xa1, 0xe6, 0xd3, 0xc2, 0xf9, 0xb4, 0x88, 0xa0,
+                         0x23, 0x4b, 0x5f, 0xbe, 0x05, 0x18, 0x00, 0x00)
     };
     rsp_fields.uuids128 = rsp_uuids128;
     rsp_fields.num_uuids128 = 1;
