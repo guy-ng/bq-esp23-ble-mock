@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-02-16)
 Phase: 9 of 9 (Refactor GATT to Standard Format)
 Plan: 2 of 2 in current phase
 Status: Complete
-Last activity: 2026-02-17 - Completed quick task 4: Arrange code - make file structure more maintainable, use folders
+Last activity: 2026-02-17 - Completed quick task 5: Match app pattern to ESP-IDF GATT server service table example
 
 Progress: [██████████] 94.1% (16/17 plans complete)
 
@@ -143,9 +143,10 @@ None yet.
 | 2 | Switch to custom UUID base to fix SIG naming conflicts | 2026-02-17 | 14e1336 | [2-switch-to-custom-uuid-base-to-fix-sig-na](./quick/2-switch-to-custom-uuid-base-to-fix-sig-na/) |
 | 3 | Fix BLE service/characteristic naming (0x2901 descriptors + UUID collision fix) | 2026-02-17 | ece5c97 | [3-fix-ble-service-and-characteristic-namin](./quick/3-fix-ble-service-and-characteristic-namin/) |
 | 4 | Reorganize main/ into ble/, mock/, drivers/ subdirectories | 2026-02-17 | 41b88f4 | [4-arrange-code-make-file-structure-more-ma](./quick/4-arrange-code-make-file-structure-more-ma/) |
+| 5 | Match app pattern to ESP-IDF GATT server service table example | 2026-02-17 | 28d8c44 | [5-match-app-pattern-to-esp-idf-gatt-server](./quick/5-match-app-pattern-to-esp-idf-gatt-server/) |
 
 ## Session Continuity
 
 Last session: 2026-02-17
-Stopped at: Completed quick task 4: Reorganize file structure
+Stopped at: Completed quick task 5: Match app pattern to ESP-IDF GATT server service table example
 Resume file: None
