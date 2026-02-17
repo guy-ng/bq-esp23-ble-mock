@@ -54,6 +54,32 @@ static int gatt_read_data(struct ble_gatt_access_ctxt *ctxt,
 }
 
 // =============================================================================
+// DESCRIPTOR CALLBACK: Characteristic User Description (0x2901)
+// =============================================================================
+
+static int gatt_dsc_access_name(uint16_t conn_handle, uint16_t attr_handle,
+                                 struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    const char *name = (const char *)arg;
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_DSC) {
+        int rc = os_mbuf_append(ctxt->om, name, strlen(name));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    }
+    return 0;
+}
+
+// Helper macro: adds a Characteristic User Description descriptor with a label
+#define DSC_NAME(label) \
+    .descriptors = (struct ble_gatt_dsc_def[]) { \
+        { \
+            .uuid = BLE_UUID16_DECLARE(0x2901), \
+            .att_flags = BLE_ATT_F_READ, \
+            .access_cb = gatt_dsc_access_name, \
+            .arg = (void *)(label), \
+        }, \
+        { 0 } \
+    }
+
+// =============================================================================
 // NOTIFICATION/INDICATION HELPERS
 // =============================================================================
 
@@ -114,6 +140,55 @@ int gatt_send_indicate(uint16_t attr_handle, const uint8_t *data, size_t len) {
     ESP_LOGI(TAG, "INDICATE attr=0x%04X, %d bytes", attr_handle, (int)len);
     return 0;
 }
+
+// =============================================================================
+// CHARACTERISTIC VALUE HANDLES (for Notify/Indicate)
+// =============================================================================
+
+// Service 2: Battery Service
+static uint16_t chr_handle_battery_level;
+
+// Service 3: BLE OTA Service
+static uint16_t chr_handle_ota_fw_receive;
+static uint16_t chr_handle_ota_command;
+
+// Service 5: Terminal Command Service
+static uint16_t chr_handle_terminal_tx;
+static uint16_t chr_handle_terminal_status;
+
+// Service 6: Device Sensors Service
+static uint16_t chr_handle_sensor_status;
+static uint16_t chr_handle_temperature;
+static uint16_t chr_handle_humidity;
+static uint16_t chr_handle_motor_status;
+static uint16_t chr_handle_lid_status;
+static uint16_t chr_handle_pill_detection;
+
+// Service 7: Device Control Service
+static uint16_t chr_handle_control_command;
+static uint16_t chr_handle_control_status;
+static uint16_t chr_handle_position;
+
+// Service 8: Extract Pill Service
+static uint16_t chr_handle_extract_command;
+static uint16_t chr_handle_extract_status;
+
+// Service 9: Sub Drive Service
+static uint16_t chr_handle_sub_drive_info;
+static uint16_t chr_handle_sub_drive_status;
+static uint16_t chr_handle_pill_count;
+
+// Service 10: Notifications Service
+static uint16_t chr_handle_notification;
+static uint16_t chr_handle_alert_status;
+
+// Service 11: Offline Sync Service
+static uint16_t chr_handle_sync_control;
+static uint16_t chr_handle_sync_data;
+static uint16_t chr_handle_sync_status;
+
+// Service 12: Sound File Service
+static uint16_t chr_handle_sound_control;
 
 // =============================================================================
 // PER-SERVICE ACCESS CALLBACKS
@@ -831,55 +906,6 @@ static int gatt_chr_access_sound(uint16_t conn_handle, uint16_t attr_handle,
 }
 
 // =============================================================================
-// CHARACTERISTIC VALUE HANDLES (for Notify/Indicate)
-// =============================================================================
-
-// Service 2: Battery Service
-static uint16_t chr_handle_battery_level;
-
-// Service 3: BLE OTA Service
-static uint16_t chr_handle_ota_fw_receive;
-static uint16_t chr_handle_ota_command;
-
-// Service 5: Terminal Command Service
-static uint16_t chr_handle_terminal_tx;
-static uint16_t chr_handle_terminal_status;
-
-// Service 6: Device Sensors Service
-static uint16_t chr_handle_sensor_status;
-static uint16_t chr_handle_temperature;
-static uint16_t chr_handle_humidity;
-static uint16_t chr_handle_motor_status;
-static uint16_t chr_handle_lid_status;
-static uint16_t chr_handle_pill_detection;
-
-// Service 7: Device Control Service
-static uint16_t chr_handle_control_command;
-static uint16_t chr_handle_control_status;
-static uint16_t chr_handle_position;
-
-// Service 8: Extract Pill Service
-static uint16_t chr_handle_extract_command;
-static uint16_t chr_handle_extract_status;
-
-// Service 9: Sub Drive Service
-static uint16_t chr_handle_sub_drive_info;
-static uint16_t chr_handle_sub_drive_status;
-static uint16_t chr_handle_pill_count;
-
-// Service 10: Notifications Service
-static uint16_t chr_handle_notification;
-static uint16_t chr_handle_alert_status;
-
-// Service 11: Offline Sync Service
-static uint16_t chr_handle_sync_control;
-static uint16_t chr_handle_sync_data;
-static uint16_t chr_handle_sync_status;
-
-// Service 12: Sound File Service
-static uint16_t chr_handle_sound_control;
-
-// =============================================================================
 // GATT SERVICE DEFINITIONS
 // =============================================================================
 
@@ -953,12 +979,14 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_OTA_FW_RECEIVE),
                 .access_cb = gatt_chr_access_ota,
+                DSC_NAME("OTA Firmware Receive - Write firmware data packets for OTA update"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_ota_fw_receive,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_OTA_COMMAND),
                 .access_cb = gatt_chr_access_ota,
+                DSC_NAME("OTA Command - Start/Stop firmware update"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_ota_command,
             },
@@ -976,21 +1004,25 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CURRENT_TIME),
                 .access_cb = gatt_chr_access_time_sync,
+                DSC_NAME("Current Time - Unix timestamp (4 bytes)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TIME_ZONE),
                 .access_cb = gatt_chr_access_time_sync,
+                DSC_NAME("Time Zone - UTC offset (1 byte, signed)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_DST_OFFSET),
                 .access_cb = gatt_chr_access_time_sync,
+                DSC_NAME("DST Offset - Daylight saving offset (1 byte)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LAST_SYNC),
                 .access_cb = gatt_chr_access_time_sync,
+                DSC_NAME("Last Sync Time - Timestamp of last time sync"),
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -1007,17 +1039,20 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_TX),
                 .access_cb = gatt_chr_access_terminal,
+                DSC_NAME("Terminal TX - Device-to-app command output"),
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_terminal_tx,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_RX),
                 .access_cb = gatt_chr_access_terminal,
+                DSC_NAME("Terminal RX - App-to-device command input"),
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TERMINAL_STATUS),
                 .access_cb = gatt_chr_access_terminal,
+                DSC_NAME("Terminal Status - Command execution state"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_terminal_status,
             },
@@ -1035,36 +1070,42 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SENSOR_STATUS),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Sensor Status - Aggregated sensor flags and errors"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sensor_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_TEMPERATURE),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Temperature - Device temperature in 0.01C units"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_temperature,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_HUMIDITY),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Humidity - Relative humidity in 0.01% units"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_humidity,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_MOTOR_STATUS),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Motor Status - Position, state, and error info"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_motor_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LID_STATUS),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Lid Status - Open/closed state (0=closed, 1=open)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_lid_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_PILL_DETECTION),
                 .access_cb = gatt_chr_access_sensors,
+                DSC_NAME("Pill Detection - Slot presence bitmap (uint16)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_pill_detection,
             },
@@ -1082,18 +1123,21 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_COMMAND),
                 .access_cb = gatt_chr_access_control,
+                DSC_NAME("Control Command - Home/Rotate/Extract/Stop/Calibrate"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_control_command,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_CONTROL_STATUS),
                 .access_cb = gatt_chr_access_control,
+                DSC_NAME("Control Status - Device state and last command result"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_control_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_POSITION),
                 .access_cb = gatt_chr_access_control,
+                DSC_NAME("Position - Current carousel slot (0-11)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_position,
             },
@@ -1111,23 +1155,27 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_COMMAND),
                 .access_cb = gatt_chr_access_extract,
+                DSC_NAME("Extract Command - Trigger pill extraction [type, pos, 0x5A]"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_extract_command,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_STATUS),
                 .access_cb = gatt_chr_access_extract,
+                DSC_NAME("Extract Status - Extraction state machine status"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_extract_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_EXTRACT_HISTORY),
                 .access_cb = gatt_chr_access_extract,
+                DSC_NAME("Extract History - Recent extraction records"),
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SCHEDULE),
                 .access_cb = gatt_chr_access_extract,
+                DSC_NAME("Schedule - 14 extraction schedule entries (84 bytes)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
@@ -1144,24 +1192,28 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_INFO),
                 .access_cb = gatt_chr_access_sub_drive,
+                DSC_NAME("Sub Drive Info - Drive model and configuration"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sub_drive_info,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SUB_DRIVE_STATUS),
                 .access_cb = gatt_chr_access_sub_drive,
+                DSC_NAME("Sub Drive Status - Operational state and errors"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sub_drive_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_PILL_COUNT),
                 .access_cb = gatt_chr_access_sub_drive,
+                DSC_NAME("Pill Count - Remaining pills per slot"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_pill_count,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_MEDICATION_INFO),
                 .access_cb = gatt_chr_access_sub_drive,
+                DSC_NAME("Medication Info - Drug names and dosage data"),
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -1178,23 +1230,27 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION),
                 .access_cb = gatt_chr_access_notif,
+                DSC_NAME("Notification - Push notification events"),
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_notification,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_NOTIFICATION_CONFIG),
                 .access_cb = gatt_chr_access_notif,
+                DSC_NAME("Notification Config - Enable/disable notification types"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_ALERT_STATUS),
                 .access_cb = gatt_chr_access_notif,
+                DSC_NAME("Alert Status - Active alert flags"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_alert_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_ACKNOWLEDGE),
                 .access_cb = gatt_chr_access_notif,
+                DSC_NAME("Acknowledge - Dismiss alerts (0xFF=all)"),
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
@@ -1211,24 +1267,28 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_CONTROL),
                 .access_cb = gatt_chr_access_sync,
+                DSC_NAME("Sync Control - Start/Pause/Resume/Abort sync"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_sync_control,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_DATA),
                 .access_cb = gatt_chr_access_sync,
+                DSC_NAME("Sync Data - Streamed offline records"),
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sync_data,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SYNC_STATUS),
                 .access_cb = gatt_chr_access_sync,
+                DSC_NAME("Sync Status - State, pending/synced counts, progress"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &chr_handle_sync_status,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_LAST_SYNC_TIME),
                 .access_cb = gatt_chr_access_sync,
+                DSC_NAME("Last Sync Time - Timestamp of last completed sync"),
                 .flags = BLE_GATT_CHR_F_READ,
             },
             { 0 },
@@ -1245,27 +1305,32 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONTROL),
                 .access_cb = gatt_chr_access_sound,
+                DSC_NAME("Sound Control - Play/Stop/Upload/Delete sounds"),
                 .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_INDICATE,
                 .val_handle = &chr_handle_sound_control,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_UPLOAD),
                 .access_cb = gatt_chr_access_sound,
+                DSC_NAME("Sound Upload - Stream audio data packets"),
                 .flags = BLE_GATT_CHR_F_WRITE_NO_RSP,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_LIST),
                 .access_cb = gatt_chr_access_sound,
+                DSC_NAME("Sound List - Available sound files"),
                 .flags = BLE_GATT_CHR_F_READ,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_SOUND_CONFIG),
                 .access_cb = gatt_chr_access_sound,
+                DSC_NAME("Sound Config - Sound playback configuration"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             {
                 .uuid = BQ_UUID128_DECLARE(CHR_UUID_VOLUME),
                 .access_cb = gatt_chr_access_sound,
+                DSC_NAME("Volume - Speaker volume level (2 bytes)"),
                 .flags = BLE_GATT_CHR_F_READ | BLE_GATT_CHR_F_WRITE,
             },
             { 0 },
