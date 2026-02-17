@@ -1,6 +1,7 @@
 #include "mock_engine.h"
 #include "mock_data.h"
 #include "gatt_svr.h"
+#include "gatt_helpers.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
@@ -64,7 +65,7 @@ static void sync_state_machine_task(void *param);
 
 static void send_extract_status(uint8_t state, uint8_t current_pos, uint8_t target_pos, uint8_t error) {
     uint8_t status[4] = {state, current_pos, target_pos, error};
-    gatt_send_notify(gatt_get_handles()->extract_status, status, 4);
+    gatt_send_notify(g_handle_table[HDL_EXTRACT_STATUS], status, 4);
     ESP_LOGI(TAG, "Extract status: state=%d pos=%d/%d err=%d", state, current_pos, target_pos, error);
 }
 
@@ -225,7 +226,7 @@ static void sync_state_machine_task(void *param) {
         }
 
         // Send Sync Data notification
-        gatt_send_notify(gatt_get_handles()->sync_data, record, record_len);
+        gatt_send_notify(g_handle_table[HDL_SYNC_DATA], record, record_len);
         ESP_LOGI(TAG, "Sync Data: sent record %d (type=0x%02X, seq=%d)",
                  i, record[0], record[5]);
 

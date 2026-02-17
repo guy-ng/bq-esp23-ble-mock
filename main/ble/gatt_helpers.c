@@ -10,6 +10,20 @@ static const char *TAG = "GATT_HELPERS";
 uint16_t g_handle_table[HDL_COUNT] = {0};
 
 // =============================================================================
+// DESCRIPTOR CALLBACK: Characteristic User Description (0x2901)
+// =============================================================================
+
+int gatt_dsc_access_name(uint16_t conn_handle, uint16_t attr_handle,
+                         struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    const char *name = (const char *)arg;
+    if (ctxt->op == BLE_GATT_ACCESS_OP_READ_DSC) {
+        int rc = os_mbuf_append(ctxt->om, name, strlen(name));
+        return rc == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+    }
+    return 0;
+}
+
+// =============================================================================
 // UUID EXTRACTION UTILITY
 // =============================================================================
 
