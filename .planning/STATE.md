@@ -5,7 +5,7 @@
 See: .planning/PROJECT.md (updated 2026-02-16)
 
 **Core value:** Mobile app team can connect to a real BLE device and exercise every GATT service/characteristic in the spec with realistic simulated behavior -- no hardware required.
-**Current focus:** Phase 7 - Offline Sync Simulation (in progress)
+**Current focus:** Phase 9 complete — Phase 8 (LED Indicators) remaining
 
 ## Current Position
 

@@ -14,6 +14,7 @@ This roadmap delivers an ESP32-S3 BLE peripheral that implements all 11 GATT ser
 - [x] **Phase 6: State Machine Simulation** - Extract Pill service runs full state machine with realistic timing (completed 2026-02-17)
 - [x] **Phase 7: Offline Sync Simulation** - Sync service generates plausible event history and streams it (completed 2026-02-17)
 - [ ] **Phase 8: LED Indicators & Polish** - LED connection status and final integration validation
+- [x] **Phase 9: Refactor GATT to standard service format** - Extract helpers, centralize handles, remove non-standard patterns (completed 2026-02-17)
 
 ## Phase Details
 
@@ -148,6 +149,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 6. State Machine Simulation | 1/1 | Complete | 2026-02-17 |
 | 7. Offline Sync Simulation | 1/1 | Complete | 2026-02-17 |
 | 8. LED Indicators & Polish | 0/1 | Not started | - |
+| 9. Refactor GATT | 2/2 | Complete | 2026-02-17 |
 
 ### Phase 9: Refactor GATT to standard service format with proper UUIDs and best practices
 
@@ -156,5 +158,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 **Plans:** 2 plans
 
 Plans:
-- [ ] 09-01-PLAN.md -- Extract helpers module, centralize handle registry, remove SVC_NAME_CHR pattern
-- [ ] 09-02-PLAN.md -- Build, flash, and verify BLE functionality end-to-end
+- [x] 09-01-PLAN.md -- Extract helpers module, centralize handle registry, remove SVC_NAME_CHR pattern
+- [x] 09-02-PLAN.md -- Build, flash, and verify BLE functionality end-to-end
